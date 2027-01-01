@@ -70,12 +70,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.network.ConnectivityChecker
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import metrobloom.lib.Api
 import metrobloom.lib.Crash
 import metrobloom.lib.Plant
+import metrobloom.lib.Problem
 import metrobloom.lib.Store
 import metrobloom.lib.Updates
 import metrobloom.lib.count
@@ -96,9 +101,11 @@ import metrobloom.shop.PlantPage
 import metrobloom.shop.SavedPage
 import metrobloom.shop.SearchPage
 import metrobloom.shop.ShelfPage
+import metrobloom.shop.front
 import metrobloom.you.AccountPage
 import metrobloom.you.LoginPage
 import metrobloom.you.Welcome
+import okhttp3.OkHttpClient
 
 class App : Application() {
     override fun onCreate() {
@@ -108,6 +115,8 @@ class App : Application() {
         Api.folder = File(cacheDir, "answers-${BuildConfig.VERSION_CODE}")
         Store.open(this)
         Updates.open(this)
+        // Photos are always asked for. Left alone, Coil does not even try when Android reports no internet, for example on a cable to the test server.
+        SingletonImageLoader.setSafe { ImageLoader.Builder(it).components { add(OkHttpNetworkFetcherFactory(callFactory = { OkHttpClient() }, connectivityChecker = { ConnectivityChecker.ONLINE })) }.build() }
     }
 }
 
@@ -116,7 +125,10 @@ class MainActivity : ComponentActivity() {
         // The app has one light look, so the bars do not follow the phone's dark mode.
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
-        setContent { Look { if (Store.welcomed) MetroBloom() else Welcome { Store.welcome(true) } } }
+        setContent { val known = remember { Store.welcomed }; Look { if (Store.welcomed) MetroBloom(known) else {
+            LaunchedEffect(Unit) { try { front() } catch (_: Problem) { } } // the phone keeps the answers, so the shop is there right after the sign-up
+            Welcome { Store.welcome(true) }
+        } } }
     }
 }
 
@@ -171,14 +183,15 @@ private val tabs = listOf(Tab("Shop", Icons.shop, ShopTab), Tab("Search", Icons.
 
 private fun NavBackStackEntry.tab() = tabs.find { destination.hasRoute(it.route::class) }?.route
 
+/** The logo covers the shop while the app opens, but not for someone who just signed up. */
 @Composable
-fun MetroBloom() {
+fun MetroBloom(logo: Boolean) {
     val nav = rememberNavController()
     val go = remember(nav) { Go(nav) }
     val entry by nav.currentBackStackEntryAsState()
     val here = entry?.destination
     val home = here == null || here.hasRoute<ShopTab>()
-    var opening by rememberSaveable { mutableStateOf(true) }
+    var opening by rememberSaveable { mutableStateOf(logo) }
     LaunchedEffect(entry) { Crash.place = here?.route?.substringAfterLast('.').orEmpty(); entry?.tab()?.let { go.at = it } }
     LaunchedEffect(Store.me?.id) { if (Store.me != null) Updates.join() }
     LaunchedEffect(Unit) { delay(4500); opening = false } // it never holds the shop back for long

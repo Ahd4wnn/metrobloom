@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -65,8 +66,6 @@ class ShopTest {
     private fun tab(name: String) { press(name); rule.waitForIdle() }
     private fun scrollTo(text: String) = rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text))
 
-    private fun scrollToSays(text: String) = rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription(text))
-
     /** Kept in the app's own folder, to be looked at after the run. */
     private fun picture(name: String) {
         rule.waitForIdle()
@@ -93,12 +92,14 @@ class ShopTest {
         press("Continue"); see("Enter the code"); picture("w4-code")
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("Sign up or log in"); see(newNumber)
         press("Continue"); see("Enter the code")
-        app.recreate(); see("We sent 6 digits to $newNumber.")
+        app.recreate(); see("Test version. Your code is ${code(newNumber)}.")
         val right = code(newNumber)
         type(if (right == "000000") "111111" else "000000"); see("That code is not right. Please check it and try again."); picture("w5-wrong-code"); assertNull(Store.me)
         press("Send a new code"); rule.waitUntil(10_000) { code(newNumber) != right }
         type(code(newNumber)) // the sixth digit sends it
-        see("Big plants, brought home"); assertEquals("+91$newNumber", Store.me?.phone)
+        see("What is your name?"); assertEquals("+91$newNumber", Store.me?.phone); picture("w7-name")
+        app.recreate(); see("What is your name?"); type(" Meenakshi "); press("Continue")
+        see("Big plants, brought home"); assertEquals("Meenakshi", Store.me?.name)
         app.recreate(); see("Big plants, brought home")
     }
 
@@ -135,7 +136,7 @@ class ShopTest {
 
     @Test fun adding_from_a_card() {
         shop()
-        scrollToSays("Add Lemon tree, choose a size"); says("Add Lemon tree, choose a size").performScrollTo().performClick()
+        scrollTo("Not sure what to pick?"); says("Add Lemon tree, choose a size").performScrollTo().performClick()
         see("Choose a size"); says("Add Lemon tree, Medium, 90 cm").performClick(); seeSays("One more Lemon tree"); picture("c1-sizes")
         press("Done"); rule.waitUntil(5_000) { rule.onAllNodes(hasText("Choose a size")).fetchSemanticsNodes().isEmpty() }
         says("Add Marigold, Small, 30 cm").performScrollTo().performClick(); seeSays("1 of Marigold")
@@ -173,7 +174,7 @@ class ShopTest {
 
     @Test fun saving_a_plant() {
         shop()
-        scrollToSays("Save Lemon tree"); says("Save Lemon tree").performScrollTo().performClick(); seeSays("Saved, Lemon tree")
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performTouchInput { swipeUp(centerY + 300f, centerY - 300f) }; says("Save Lemon tree").performScrollTo().performClick(); seeSays("Saved, Lemon tree")
         tab("Account"); press("Saved plants"); see("Lemon tree"); picture("v1-saved")
         says("Saved, Lemon tree").performClick(); see("No saved plants yet"); picture("v2-none")
     }
@@ -182,7 +183,7 @@ class ShopTest {
         shop(); tab("Account"); picture("a1-account"); press("Sign up or log in")
         see("We text you a code. No password to remember."); picture("a2-phone")
         type(newNumber); press("Continue"); see("Enter the code"); picture("a3-code")
-        see("Test version. Your code is ${code(newNumber)}."); press("Use this code"); see("Your account"); see("Order updates"); see("${newNumber.take(5)} ${newNumber.drop(5)}"); picture("a4-logged-in")
+        see("Test version. Your code is ${code(newNumber)}."); press("Use this code"); see("What is your name?"); press("Not now"); see("Your account"); see("Order updates"); see("${newNumber.take(5)} ${newNumber.drop(5)}"); picture("a4-logged-in")
         press("Log out"); rule.waitUntil(10_000) { Store.me == null }
         assertNull(Api.token)
     }

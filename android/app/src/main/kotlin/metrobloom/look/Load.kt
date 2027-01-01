@@ -19,6 +19,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,6 +44,9 @@ import kotlinx.coroutines.withContext
 import metrobloom.lib.Kept
 import metrobloom.lib.Problem
 
+/** Goes up when the server answers again after trouble, so photos that are missing are asked for once more. */
+var reached by mutableIntStateOf(0); private set
+
 /** Loads one thing, and keeps the last good answer on screen while it asks again or when it cannot. */
 class Loader<T : Any> : ViewModel() {
     var value by mutableStateOf<T?>(null); private set
@@ -62,10 +66,10 @@ class Loader<T : Any> : ViewModel() {
         val work = work ?: return
         job?.cancel()
         job = viewModelScope.launch {
-            problem = null; asking = true
+            val trouble = problem != null; problem = null; asking = true
             // First what the phone still has, then the newest from the server in its place.
             if (value == null) try { value = withContext(Kept) { work() } } catch (_: Problem) { }
-            try { value = work() } catch (p: Problem) { problem = p }
+            try { value = work(); if (trouble) reached++ } catch (p: Problem) { problem = p }
             asking = false
         }
     }

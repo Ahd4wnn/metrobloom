@@ -1,5 +1,5 @@
 import { test } from "@playwright/test";
-import { api, as, expect, newCustomer, order, people, ready } from "./help";
+import { API, api, as, expect, newCustomer, order, people, ready } from "./help";
 
 test("an order goes from new to delivered, through the shop and the delivery person", async ({ page, context, browser }) => {
   const me = await newCustomer(), o = await order(me.token, "placed", { slug: "croton" }), who = people(); await as(context, who.Meera.token);
@@ -54,6 +54,16 @@ test("shop staff add a product, see its height drawn while typing, and put it on
   await page.getByRole("button", { name: "Save and show in the shop" }).click(); await expect(page.getByText("Saved. Every shop now sees this.")).toBeVisible();
   const plant = (await api(null, "GET", `/plants?q=${encodeURIComponent(name)}`)).plants[0]; expect(plant.sizes[0]).toMatchObject({ height_cm: 120, price_paise: 24950 });
   await page.getByRole("button", { name: "Hide from the shop" }).click(); await expect(page.getByText("Saved. Customers cannot see it.")).toBeVisible(); // so later tests see the same shop
+});
+test("shop staff add products from Excel, after correcting a mistake", async ({ page, context }) => {
+  const a = `Tulsi ${Date.now() % 1e6}`, rows = (light: string) => [["Product name", "Size", "Height with pot, cm", "Price, ₹", "Ready to sell in your shop", "Category", "Light", "Water", "Care"], [a, "Small", 20, 99, 7, "Outdoor plants", light, "Twice a week", "Easy for beginners"], [a, "Large", 40, 199.5]];
+  const file = async (light: string) => ({ name: "products.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from(await (await fetch(`${API}/test/sheet`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rows(light)) })).arrayBuffer()) });
+  await as(context, people().Meera.token); await page.goto("/staff/products"); await ready(page); await page.getByRole("link", { name: "Upload from Excel" }).click(); await ready(page);
+  const [got] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download template" }).click()]); expect(got.suggestedFilename()).toBe("metrobloom-products.xlsx");
+  await page.locator("input[type=file]").setInputFiles(await file("Sunny")); await expect(page.getByRole("alert")).toContainText("1 thing to correct"); await expect(page.getByRole("row", { name: /Light/ })).toContainText("Choose one from the list."); await expect(page.getByRole("button", { name: /^Add/ })).toHaveCount(0);
+  await page.locator("input[type=file]").setInputFiles(await file("Low to bright")); await expect(page.getByRole("heading", { name: "3. Check 1 new product" })).toBeVisible(); await expect(page.getByRole("status").filter({ hasText: "1 new product to check" })).toHaveCount(1); await expect(page.getByRole("row", { name: /Large, 40 cm/ })).toContainText("₹199.50");
+  await page.getByRole("button", { name: "Add 1 product" }).click(); await expect(page.getByRole("heading", { name: "1 product added" })).toBeVisible(); await page.getByRole("link", { name: `Add a photo to ${a}` }).click(); await expect(page.getByRole("heading", { name: `Edit ${a}` })).toBeVisible();
+  expect((await api(people().Meera.token, "GET", `/staff/plants?q=${encodeURIComponent(a)}`)).plants[0]).toMatchObject({ active: false, sizes: [{ available: 7, price_paise: 9900 }, { available: 0, price_paise: 19950 }] });
 });
 test("someone else's change is never overwritten", async ({ page, context }) => {
   const boss = people().Kiran.token, p = (await api(boss, "GET", "/staff/plants?q=bougainvillea")).plants[0]; await as(context, people().Meera.token);

@@ -19,6 +19,7 @@ import psycopg  # noqa: E402
 import uvicorn  # noqa: E402
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
+from openpyxl import Workbook  # noqa: E402
 
 from tests import pretend_razorpay  # noqa: E402
 
@@ -31,7 +32,7 @@ if __name__ == "__main__":
     command.upgrade(Config("alembic.ini"), "head")
     from sqlalchemy import func, select, update
 
-    from app import alerts, auth, clock
+    from app import alerts, auth, clock, sheets
     from app.config import settings
     from app.db import SessionLocal
     from app.demo import seed
@@ -61,6 +62,13 @@ if __name__ == "__main__":
     @app.get("/test/code/{phone}")
     def last_code(phone: str):
         return {"code": codes[phone]}
+
+    @app.post("/test/sheet")
+    def excel_file(rows: list[list]):
+        book = Workbook()
+        for row in rows:
+            book.active.append(row)
+        return sheets.answer(book, "products")
 
     @app.post("/test/customer")
     def new_customer():

@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -123,7 +124,7 @@ fun Pic(name: String?, modifier: Modifier = Modifier, large: Boolean = false, sa
             ImageRequest.Builder(context).data("${Api.site}/media/${if (large) "$it-1600" else small}.webp").apply { if (large) placeholderMemoryCacheKey(small) else memoryCacheKey(small) }.crossfade(!large).build()
         }
     }
-    AsyncImage(ask, says, modifier.background(Ground), contentScale = ContentScale.Crop)
+    key(reached) { AsyncImage(ask, says, modifier.background(Ground), contentScale = ContentScale.Crop) }
 }
 
 val LocalShared = staticCompositionLocalOf<SharedTransitionScope?> { null }

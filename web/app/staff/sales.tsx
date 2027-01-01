@@ -56,7 +56,7 @@ export default function Sales({ loaderData: { p, shop, q, r, shops } }: Route.Co
         <h2 className="t24">Best sellers</h2>
         <table><thead><tr><th>Plant</th><th className="r">Sold</th><th className="r">Sales</th></tr></thead><tbody>{r.best_sellers.map((b) => <tr key={b.name}><td className="b">{b.name}</td><td className="r">{b.qty}</td><td className="r"><Price paise={b.paise} /></td></tr>)}</tbody></table>
       </section>}
-      <section className="panel panel-top"><div><h2 className="t24">Take it with you</h2><p className="muted">Every order in this period, one per row.</p></div><a className="btn btn-quiet" data-ui="button" href={`/api/v1/reports/sales.csv?${q}`} download><span>Download for Excel</span></a></section>
+      <section className="panel panel-top"><div><h2 className="t24">Take it with you</h2><p className="muted">An Excel file with a sheet for each thing: sales, money, orders, plants, shops, refunds and cash.</p></div><a className="btn btn-quiet" data-ui="button" href={`/api/v1/reports/sales.xlsx?${q}`} download><span>Download for Excel</span></a></section>
     </>
   );
 }

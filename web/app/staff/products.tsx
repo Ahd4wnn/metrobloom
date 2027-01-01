@@ -24,7 +24,7 @@ export default function Products({ loaderData: { plants, categories, q, category
   };
   return (
     <>
-      <Head title="Products" note="Every plant you sell. A change here shows in every shop."><LinkButton to="/staff/products/new" kind="primary">Add product</LinkButton></Head>
+      <Head title="Products" note="Every plant you sell. A change here shows in every shop."><LinkButton to="/staff/products/upload">Upload from Excel</LinkButton><LinkButton to="/staff/products/new" kind="primary">Add product</LinkButton></Head>
       <CatalogTabs at="Products" />
       <Form className="tools" onChange={(e) => submit(e.currentTarget, { replace: true })}>
         <div className="field" data-ui="field"><label htmlFor="q">Find a product</label><input id="q" name="q" type="search" defaultValue={q} maxLength={60} /></div>

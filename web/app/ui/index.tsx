@@ -1,3 +1,4 @@
+import { Activity, Banknote, ChartColumn, Check, ChevronLeft, House, Image, Layers, LayoutGrid, Menu, Minus, Package, Plus, SlidersHorizontal, Sprout, Store, TriangleAlert, Truck, Undo2, Users } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router";
 import { useCart } from "../lib/cart";
@@ -96,15 +97,13 @@ export function ShopFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/** Plain line drawings, one for each place in the dashboard. */
+/** One Lucide icon for each place in the dashboard. */
 const ICONS = {
-  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", orders: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", refunds: "M9 5L4 10l5 5M4 10h11a5 5 0 010 10h-3", cash: "M3 6h18v12H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5M6 9v0M18 15v0",
-  reports: "M4 20h16M7 16v-5M12 16V5M17 16V9", products: "M12 21v-9M12 14c-5 0-7-3-7-8 5 0 7 3 7 8M12 11c0-4 2-6 7-6 0 4-2 6-7 6", stock: "M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4", categories: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  shops: "M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0M10 20v-5h4v5", people: "M9 4a3.5 3.5 0 100 7 3.5 3.5 0 000-7M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 010 6M18 14.5c2.5.8 4 2.700 4 5.5", banner: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4", settings: "M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4",
-  live: "M2 12h5l3-8 4 16 3-8h5", crashes: "M12 4l9 16H3zM12 10v4M12 17v0", deliveries: "M2 6h12v10H2zM14 10h4l4 3v3h-8M7 16a2 2 0 100 4 2 2 0 000-4M17 16a2 2 0 100 4 2 2 0 000-4", more: "M4 7h16M4 12h16M4 17h16", back: "M14 6l-6 6 6 6", done: "M4 12l5 5L20 6",
+  home: House, orders: Package, refunds: Undo2, cash: Banknote, reports: ChartColumn, products: Sprout, stock: Layers, categories: LayoutGrid, shops: Store, people: Users,
+  banner: Image, settings: SlidersHorizontal, live: Activity, crashes: TriangleAlert, deliveries: Truck, more: Menu, back: ChevronLeft, done: Check,
 };
 export type IconName = keyof typeof ICONS;
-export const Icon = ({ of }: { of: IconName }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[of]} /></svg>;
+export const Icon = ({ of }: { of: IconName }) => { const Of = ICONS[of]; return <Of aria-hidden />; };
 
 export type Place = { name: string; to: string; icon: IconName; n?: number };
 type StaffFrameProps = { person: string; job: string; groups: { title?: string; places: Place[] }[]; at: string; onLogOut: () => void; strip?: ReactNode; toggle?: ReactNode; children: ReactNode };
@@ -148,9 +147,9 @@ export function Head({ title, note, back, children }: { title: string; note?: Re
 export function Stepper({ value, max = 20, name, onChange }: { value: number; max?: number; name: string; onChange: (n: number) => void }) {
   return (
     <div className="stepper" role="group" aria-label={`Quantity of ${name}`}>
-      <button type="button" aria-label={value === 1 ? `Remove ${name}` : `One less ${name}`} onClick={() => onChange(value - 1)}>−</button>
+      <button type="button" aria-label={value === 1 ? `Remove ${name}` : `One less ${name}`} onClick={() => onChange(value - 1)}><Minus aria-hidden /></button>
       <span className="num b" aria-live="polite">{value}</span>
-      <button type="button" aria-label={`One more ${name}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+      <button type="button" aria-label={`One more ${name}`} disabled={value >= max} onClick={() => onChange(value + 1)}><Plus aria-hidden /></button>
     </div>
   );
 }

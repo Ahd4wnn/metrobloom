@@ -19,7 +19,7 @@ type Row = { id: number | null; label: string; cm: string; price: string };
 const PLACES = [["balcony", "Balcony"], ["terrace", "Terrace"], ["garden", "Garden"]] as const;
 const start = (p: StaffPlant | null) => ({
   name: p?.name ?? "", fact: p?.fact ?? "", arrives: p?.arrives ?? "", description: p?.description ?? "", light: p?.light ?? "bright", water: p?.water ?? "twice_week", difficulty: p?.difficulty ?? "easy", pet_safe: p?.pet_safe ?? false,
-  places: p?.places ?? [], tax: String((p?.tax_rate_bp ?? 0) / 100), photos: p?.photos ?? [], active: p?.active ?? false, cats: p?.categories.map((c) => c.id) ?? [],
+  places: p?.places ?? [], photos: p?.photos ?? [], active: p?.active ?? false, cats: p?.categories.map((c) => c.id) ?? [],
   rows: p?.sizes.filter((s) => s.active).map((s): Row => ({ id: s.id, label: s.label, cm: String(s.height_cm), price: String(s.price_paise / 100) })) ?? [{ id: null, label: "Medium", cm: "", price: "" }],
 });
 
@@ -32,8 +32,8 @@ function Editor({ plant: first, categories }: { plant: StaffPlant | null; catego
   const toggle = <T,>(all: T[], one: T) => (all.includes(one) ? all.filter((x) => x !== one) : [...all, one]);
   function save(active: boolean) {
     run(async () => {
-      const { tax, cats, rows, ...rest } = f;
-      const body = { ...rest, active, version: plant?.version ?? 0, tax_rate_bp: Math.round(Number(tax) * 100), category_ids: cats, sizes: rows.map((r) => ({ id: r.id, label: r.label, height_cm: Number(r.cm), price_paise: paise(r.price) })) };
+      const { cats, rows, ...rest } = f;
+      const body = { ...rest, active, version: plant?.version ?? 0, tax_rate_bp: plant?.tax_rate_bp ?? 0, category_ids: cats, sizes: rows.map((r) => ({ id: r.id, label: r.label, height_cm: Number(r.cm), price_paise: paise(r.price) })) };
       const p = await send<StaffPlant>(plant ? "PUT" : "POST", plant ? `/plants/${plant.id}` : "/plants", plant ? body : { ...body, active: false, photos: [] });
       if (!plant) return navigate(`/staff/products/${p.id}`, { replace: true });
       setPlant(p); setF(start(p)); setSaid(p.active ? "Saved. Every shop now sees this." : "Saved. Customers cannot see it.");
@@ -74,7 +74,6 @@ function Editor({ plant: first, categories }: { plant: StaffPlant | null; catego
           <fieldset className="ticks"><legend>Can live outdoors on a</legend>{PLACES.map(([id, name]) => <label key={id}><input type="checkbox" checked={f.places.includes(id)} onChange={() => set({ places: toggle(f.places, id) })} />{name}</label>)}</fieldset>
           <Field label="How it arrives (optional)" name="arrives" value={f.arrives} onChange={(e) => set({ arrives: e.target.value })} maxLength={40} />
           <div className="field" data-ui="field"><label htmlFor="description">Description (optional)</label><textarea id="description" rows={5} value={f.description} onChange={(e) => set({ description: e.target.value })} maxLength={2000} /></div>
-          <Field label="GST inside the price, %" name="tax" type="number" min={0} max={28} step="0.01" value={f.tax} onChange={(e) => set({ tax: e.target.value })} required />
         </div>
         <aside className="panel edit-side" aria-label="What customers see">
           <h2 className="t20">What customers see</h2>

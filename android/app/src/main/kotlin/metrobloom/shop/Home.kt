@@ -89,7 +89,7 @@ import metrobloom.look.load
 
 class Front(val banner: AppBanner, val types: List<Category>, val starters: List<Plant>, val cheap: List<Plant>, val picks: List<Pair<Shortcut, String>>)
 
-private suspend fun front() = coroutineScope {
+suspend fun front() = coroutineScope {
     // The shop opens with its normal picture when only this part cannot be read.
     val banner = async { try { Api.get<AppBanner>("/app-banner") } catch (_: Problem) { AppBanner() } }
     val types = async { Api.get<List<Category>>("/categories") }

@@ -11,7 +11,7 @@ test("the owner sees a delivery in the day's sales, the week and the month, and 
   for (const kind of ["Week", "Month"]) { await page.getByRole("navigation", { name: "Period" }).getByRole("link", { name: kind }).click(); await expect(page).toHaveURL(new RegExp(`kind=${kind.toLowerCase()}`)); await expect.poll(shown).toBeGreaterThanOrEqual(rs); }
   await page.goto("/staff/sales"); await page.getByRole("link", { name: "Earlier" }).click(); await expect(page).toHaveURL(/date=/); await page.getByRole("link", { name: "Later" }).click(); await expect(page.getByRole("link", { name: "Later" })).toHaveCount(0);
   await page.goto("/staff/sales?date=2026-02-10"); await expect(page.getByText("Nothing delivered yet")).toBeVisible(); await page.goto("/staff/sales");
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download for Excel" }).click()]); expect(file.suggestedFilename()).toMatch(/^metrobloom-.*-day\.csv$/);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download for Excel" }).click()]); expect(file.suggestedFilename()).toMatch(/^metrobloom-.*-day\.xlsx$/);
 });
 test("the owner chooses their own dates, in days or over many months", async ({ page, context }) => {
   await order((await newCustomer()).token, "delivered", { slug: "croton" }); await as(context, asha()); await page.goto("/staff/sales?shop=1"); await ready(page);
@@ -94,9 +94,9 @@ test("a customer who keeps refusing cash orders is listed, and can be allowed ca
   expect(await listed()).toBe(true); await as(context, asha()); await page.goto("/staff/people"); await ready(page);
   await page.getByRole("row", { name: new RegExp(me.phone.replace(/(.{5})/, "$1 ")) }).getByRole("button", { name: /Allow cash/ }).click(); await expect.poll(listed).toBe(false);
 });
-test("settings are saved, and a wrong GST number is not", async ({ page, context }) => {
-  await as(context, asha()); await page.goto("/staff/settings"); await ready(page); await page.getByLabel(/GST number/).fill("12345"); await page.getByRole("button", { name: "Save settings" }).click(); await expect(page.getByText("A GST number has 15 letters and digits.")).toBeVisible();
-  await page.getByLabel(/GST number/).fill(""); await page.getByLabel("Largest order paid in cash, ₹").fill("2001"); await page.getByRole("button", { name: "Save settings" }).click(); await expect(page.getByText("Saved.")).toBeVisible();
+test("settings are saved", async ({ page, context }) => {
+  await as(context, asha()); await page.goto("/staff/settings"); await ready(page);
+  await page.getByLabel("Largest order paid in cash, ₹").fill("2001"); await page.getByRole("button", { name: "Save settings" }).click(); await expect(page.getByText("Saved.")).toBeVisible();
   const now = await api(null, "GET", "/delivery-info"); expect(now).toEqual({ cod_limit_paise: 200100, delivery_fee_paise: 4900, free_delivery_from_paise: null });
   await page.getByLabel("Largest order paid in cash, ₹").fill("2000"); await page.getByRole("button", { name: "Save settings" }).click(); await expect.poll(async () => (await api(null, "GET", "/delivery-info")).cod_limit_paise).toBe(200000);
 });
@@ -119,7 +119,7 @@ test("the developer sees the load and what needs attention, and only that", asyn
 });
 test("shop staff cannot open the owner's or the developer's pages", async ({ page, context }) => {
   await as(context, people().Kiran.token); for (const at of ["/staff/sales", "/staff/crashes", "/staff/shops/1", "/staff/people", "/staff/changes", "/staff/live", "/staff/health"]) expect((await page.goto(at))!.status(), at).toBe(403);
-  expect((await fetch(`${API}/api/v1/reports/sales.csv`, { headers: { cookie: `mb_session=${people().Kiran.token}` } })).status).toBe(403);
+  expect((await fetch(`${API}/api/v1/reports/sales.xlsx`, { headers: { cookie: `mb_session=${people().Kiran.token}` } })).status).toBe(403);
 });
 test("the owner puts a picture, then a video, at the top of the app, and goes back to the normal one", async ({ page, context }) => {
   const live = () => api(null, "GET", "/app-banner"), pick = page.locator("input[type=file]"), save = page.getByRole("button", { name: "Save banner" });

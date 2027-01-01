@@ -43,6 +43,7 @@ object Api {
     private val http = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()
 
     suspend inline fun <reified T> get(path: String, vararg query: Pair<String, Any?>): T = read(path, ask("GET", path, query))
+    suspend inline fun <reified T> patch(path: String, body: JsonElement): T = read(path, ask("PATCH", path, body = body))
     suspend inline fun <reified T> post(path: String, body: JsonElement = JsonObject(emptyMap())): T = read(path, ask("POST", path, body = body))
 
     inline fun <reified T> read(path: String, text: String): T =

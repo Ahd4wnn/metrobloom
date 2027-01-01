@@ -27,6 +27,7 @@ from . import (
     reports,
     shops,
     staff,
+    upload,
 )
 from .config import settings
 from .db import DB
@@ -108,7 +109,7 @@ def healthz(db: DB):
     return {"ok": True}
 
 
-for part in (alerts, firebase, banner, live, crashes, auth, shops, staff, catalog, checkout, payments, orders, delivery, refunds, reports, monitoring):
+for part in (alerts, firebase, banner, live, crashes, auth, shops, staff, catalog, upload, checkout, payments, orders, delivery, refunds, reports, monitoring):
     api.include_router(part.router)
 app.include_router(api)
 if settings.env != "production":  # Nginx does this on the server

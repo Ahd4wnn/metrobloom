@@ -18,7 +18,7 @@ export default [
   layout("staff/frame.tsx", [
     route("staff", "staff/home.tsx"),
     route("staff/orders", "staff/orders.tsx", { id: "staff-orders" }), route("staff/orders/:number", "staff/order.tsx", { id: "staff-order" }),
-    route("staff/products", "staff/products.tsx"), route("staff/products/:id", "staff/product.tsx"),
+    route("staff/products", "staff/products.tsx"), route("staff/products/upload", "staff/upload.tsx"), route("staff/products/:id", "staff/product.tsx"),
     route("staff/categories", "staff/categories.tsx"), route("staff/categories/:id", "staff/category.tsx"),
     route("staff/stock", "staff/stock.tsx"), route("staff/cash", "staff/cash.tsx"),
     route("staff/sales", "staff/sales.tsx"), route("staff/refunds", "staff/refunds.tsx"), route("staff/changes", "staff/changes.tsx"), route("staff/settings", "staff/settings.tsx"), route("staff/banner", "staff/banner.tsx"),

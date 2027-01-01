@@ -178,7 +178,7 @@ Each step ends with something that can be tried on a phone. Steps 1 to 8 can be 
 
 | What | Needed for |
 |---|---|
-| A free Firebase project, under a Google account the business will keep | Step 7, notifications |
+| A free Firebase project, under a Google account the business will keep (done on 1 January 2027) | Step 7, notifications |
 | Razorpay test keys | Step 3 can be built without them, but not proven |
 | One or two real Android phones to test on, best a staff member's own | Step 7 |
 | Google Play developer account | Step 9 |
