@@ -55,7 +55,7 @@ export default function Home({ loaderData: { tiles, starters, info, pincode, pic
       <section className="promise" aria-label="After you order">
         <p className="t24">At your door in 24 to 72 hours</p>
         <p className="t24">Our own people bring it to you</p>
-        <p className="t24">Pay online, or in cash up to {rupees(info.cod_limit_paise)}</p>
+        <p className="t24">{info.online ? `Pay online, or in cash up to ${rupees(info.cod_limit_paise)}` : "Pay in cash at your door"}</p>
       </section>
     </ShopFrame>
   );

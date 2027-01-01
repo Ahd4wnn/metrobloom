@@ -2,6 +2,7 @@ import pytest
 from conftest import API, code, together
 
 from app import models as m
+from app.config import settings
 from app.flow import rupees
 
 
@@ -45,6 +46,16 @@ def test_cash_limit_counts_delivery(world, make_size, db):
     db.add(m.Setting(key="delivery_fee_paise", value=4900))
     db.commit()
     assert code(world.send(size=make_size(196000, {world.a: 5}), total=200900)) == "cod_not_allowed"
+
+
+def test_only_cash_until_razorpay_is_connected(client, world, make_size, monkeypatch):
+    monkeypatch.setattr(settings, "razorpay_key_id", "")
+    size = make_size(900000, {world.a: 5})
+    assert client.get(f"{API}/delivery-info").json()["online"] is False
+    q = client.post(f"{API}/quote", json={"items": [{"size_id": size.id, "qty": 1}]}).json()
+    assert q["cod_allowed"] is True and q["online"] is False
+    assert code(world.send(size=size, method="razorpay")) == "online_not_ready"
+    assert world.send(size=size).status_code == 201
 
 
 def test_free_delivery_amount(world, db):

@@ -43,7 +43,7 @@ export default function Cart({ loaderData: { pincode } }: Route.ComponentProps) 
           <Bill q={quote} to={pincode} />
           <div className="act act-stack">
             {short || missing.length ? <Button kind="primary" disabled>Checkout</Button> : <LinkButton to="/checkout" kind="primary">Checkout</LinkButton>}
-            <p className="muted">{short || missing.length ? "Please change the plants marked above first." : quote.cod_allowed ? "You can pay online or in cash at your door." : quote.cod_reason === "over_limit" ? `Orders above ${rupees(quote.cod_limit_paise)} are paid online.` : "This order is paid online."}</p>
+            <p className="muted">{short || missing.length ? "Please change the plants marked above first." : !quote.online ? "You pay in cash at your door." : quote.cod_allowed ? "You can pay online or in cash at your door." : quote.cod_reason === "over_limit" ? `Orders above ${rupees(quote.cod_limit_paise)} are paid online.` : "This order is paid online."}</p>
           </div>
         </>}
       </div>

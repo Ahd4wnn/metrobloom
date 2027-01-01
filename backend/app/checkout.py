@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from . import clock
+from .config import settings
 from .db import DB
 from .errors import ApiError, not_found
 from .fields import PincodeText, words
@@ -73,8 +74,9 @@ def quote(db: Session, pincode: str | None, items: list[Item], user: User | None
     free_from = get_setting(db, "free_delivery_from_paise")
     delivery = 0 if not total or (free_from is not None and total >= free_from) else get_setting(db, "delivery_fee_paise")
     limit = get_setting(db, "cod_limit_paise")
-    reason = "online_only" if user and user.online_only else "over_limit" if total + delivery > limit else None
-    return {"lines": rows, "unavailable": unavailable, "items_paise": total, "delivery_paise": delivery, "total_paise": total + delivery, "cod_allowed": reason is None, "cod_reason": reason, "cod_limit_paise": limit, "full": bool(shop) and not available_slots(db, shop.id, clock.now())}
+    online = bool(settings.razorpay_key_id)  # until Razorpay is connected, cash is the only way to pay, whatever the limit
+    reason = None if not online else "online_only" if user and user.online_only else "over_limit" if total + delivery > limit else None
+    return {"lines": rows, "unavailable": unavailable, "items_paise": total, "delivery_paise": delivery, "total_paise": total + delivery, "cod_allowed": reason is None, "cod_reason": reason, "cod_limit_paise": limit, "online": online, "full": bool(shop) and not available_slots(db, shop.id, clock.now())}
 
 
 @router.post("/quote")
@@ -103,6 +105,8 @@ def place_order(body: OrderIn, user: Customer, db: DB, idempotency_key: Annotate
     cash = body.payment_method == "cod"
     if cash and not q["cod_allowed"]:
         raise ApiError(409, "cod_not_allowed", "Please pay online for this order.", reason=q["cod_reason"])
+    if not cash and not q["online"]:
+        raise ApiError(409, "online_not_ready", "Online payment is not ready yet. Please pay in cash at your door.")
     shop, now, by_id = shop_for_pincode(db, address.pincode), clock.now(), {r["size_id"]: r for r in q["lines"]}
     tax = dict(db.execute(select(PlantSize.id, Plant.tax_rate_bp).join(Plant).where(PlantSize.id.in_(by_id))).all())
     slot_id = book_soonest(db, shop.id, now)

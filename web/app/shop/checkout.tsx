@@ -24,7 +24,7 @@ export default function Checkout({ loaderData: { addresses, pincode } }: Route.C
   const asked = useAnswer(JSON.stringify([to, cart, again]), ready && cart?.length ? async () => {
     return { to, quote: await send<Quote>("POST", "/quote", { pincode: to, items: cart }) };
   } : null);
-  const offer = asked.value?.to === to ? asked.value : null, pay = offer?.quote.cod_allowed ? method : "razorpay";
+  const offer = asked.value?.to === to ? asked.value : null, pay = offer && !offer.quote.online ? "cod" : offer?.quote.cod_allowed ? method : "razorpay";
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -67,9 +67,9 @@ export default function Checkout({ loaderData: { addresses, pincode } }: Route.C
           {address === "new" && <AddressFields errors={fields} pincode={typed} onPincode={setTyped} />}
           {!ready ? <p className="muted waiting">Enter your pincode to see the total.</p> : asked.fresh && asked.problem ? <div className="waiting"><Trouble of={asked.problem} />{asked.problem.code !== "not_served" && <Button onClick={() => setAgain(again + 1)}>Try again</Button>}</div> : !offer ? <p className="muted waiting">Checking your pincode</p> : <>
             <section className="soon"><h2 className="t24">When?</h2><p>{q!.full ? "Every delivery in the next 3 days is taken. Please try again tomorrow." : "In 24 to 72 hours. The shop picks the day and tells you on WhatsApp."}</p></section>
-            <fieldset className="choice choice-2">
+            <fieldset className={q!.online ? "choice choice-2" : "choice"}>
               <legend className="t24">How will you pay?</legend>
-              <label data-ui="choice"><input type="radio" name="pay" checked={pay === "razorpay"} onChange={() => setPay("razorpay")} /><span className="b">Pay online</span><span>UPI, card or net banking</span></label>
+              {q!.online && <label data-ui="choice"><input type="radio" name="pay" checked={pay === "razorpay"} onChange={() => setPay("razorpay")} /><span className="b">Pay online</span><span>UPI, card or net banking</span></label>}
               <label data-ui="choice"><input type="radio" name="pay" disabled={!q!.cod_allowed} checked={pay === "cod"} onChange={() => setPay("cod")} /><span className="b">Cash on delivery</span><span>{q!.cod_allowed ? "Pay at your door" : q!.cod_reason === "over_limit" ? `Up to ${rupees(q!.cod_limit_paise)}` : "Not available for you"}</span></label>
             </fieldset>
             <dl className="bill">

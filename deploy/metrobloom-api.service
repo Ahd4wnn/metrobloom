@@ -1,0 +1,20 @@
+[Unit]
+Description=MetroBloom server
+After=network.target postgresql.service
+
+[Service]
+User=metrobloom
+Group=metrobloom
+WorkingDirectory=/srv/metrobloom/app/backend
+ExecStart=/srv/metrobloom/app/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8040 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header --timeout-graceful-shutdown 5
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/metrobloom
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

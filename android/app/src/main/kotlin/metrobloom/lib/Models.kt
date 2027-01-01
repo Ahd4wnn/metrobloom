@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class Plants(val plants: List<Plant>, val total: Int, val page_size: Int)
 @Serializable data class Category(val id: Int, val slug: String, val name: String, val intro: String, val photo: String? = null, val home_tile: Int? = null)
 @Serializable data class Need(val id: String, val name: String, val photo: String)
-@Serializable data class Info(val delivery_fee_paise: Long, val free_delivery_from_paise: Long? = null, val cod_limit_paise: Long)
+@Serializable data class Info(val delivery_fee_paise: Long, val free_delivery_from_paise: Long? = null, val cod_limit_paise: Long, val online: Boolean = true)
 @Serializable data class QuoteLine(
     val size_id: Int, val qty: Int, val name: String, val slug: String, val label: String, val height_cm: Int,
     val photo: String? = null, val price_paise: Long, val available: Int? = null, val ok: Boolean,

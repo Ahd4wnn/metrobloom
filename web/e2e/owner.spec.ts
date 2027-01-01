@@ -97,7 +97,7 @@ test("a customer who keeps refusing cash orders is listed, and can be allowed ca
 test("settings are saved", async ({ page, context }) => {
   await as(context, asha()); await page.goto("/staff/settings"); await ready(page);
   await page.getByLabel("Largest order paid in cash, ₹").fill("2001"); await page.getByRole("button", { name: "Save settings" }).click(); await expect(page.getByText("Saved.")).toBeVisible();
-  const now = await api(null, "GET", "/delivery-info"); expect(now).toEqual({ cod_limit_paise: 200100, delivery_fee_paise: 4900, free_delivery_from_paise: null });
+  const now = await api(null, "GET", "/delivery-info"); expect(now).toEqual({ cod_limit_paise: 200100, delivery_fee_paise: 4900, free_delivery_from_paise: null, online: true });
   await page.getByLabel("Largest order paid in cash, ₹").fill("2000"); await page.getByRole("button", { name: "Save settings" }).click(); await expect.poll(async () => (await api(null, "GET", "/delivery-info")).cod_limit_paise).toBe(200000);
 });
 test("the owner sees who changed a price, and from what", async ({ page, context }) => {

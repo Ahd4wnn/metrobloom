@@ -137,7 +137,7 @@ private fun Offer(o: Offer, from: String, go: Go, loader: Loader<Offer>) {
                 val fee = if (info.free_delivery_from_paise?.let { size.price_paise >= it } == true) 0 else info.delivery_fee_paise
                 Column {
                     Fact("Delivery", "${if (fee == 0L) "Free" else rupees(fee)}, in 24 to 72 hours")
-                    Fact("Payment", if (size.price_paise + fee <= info.cod_limit_paise) "Online or cash at your door" else "Online only above ${rupees(info.cod_limit_paise)}")
+                    Fact("Payment", if (!info.online) "Cash at your door" else if (size.price_paise + fee <= info.cod_limit_paise) "Online or cash at your door" else "Online only above ${rupees(info.cod_limit_paise)}")
                     Fact("Arrives", "${size.height_cm} cm tall, pot included" + if (p.arrives.isEmpty()) "" else ". ${p.arrives}")
                     Fact("Damaged?", "A new plant or a refund, at your door")
                 }

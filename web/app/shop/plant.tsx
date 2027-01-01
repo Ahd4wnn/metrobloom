@@ -64,7 +64,7 @@ function PlantPage({ plant: p, more, info }: Route.ComponentProps["loaderData"])
           {once && <Link className="link plain-link" to="/cart">Go to your cart</Link>}
           <dl className="rows">
             <div><dt>Delivery</dt><dd>{fee ? <Price paise={fee} /> : "Free"}, in 24 to 72 hours</dd></div>
-            <div><dt>Payment</dt><dd>{size.price_paise + fee <= info.cod_limit_paise ? "Online or cash at your door" : `Online only above ${rupees(info.cod_limit_paise)}`}</dd></div>
+            <div><dt>Payment</dt><dd>{!info.online ? "Cash at your door" : size.price_paise + fee <= info.cod_limit_paise ? "Online or cash at your door" : `Online only above ${rupees(info.cod_limit_paise)}`}</dd></div>
             <div><dt>Arrives</dt><dd>{size.height_cm} cm tall, pot included{p.arrives && `. ${p.arrives}`}</dd></div>
             <div><dt>Damaged?</dt><dd>Refund, with a photo in 24 hours</dd></div>
           </dl>

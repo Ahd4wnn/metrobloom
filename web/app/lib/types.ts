@@ -12,12 +12,12 @@ export type Category = { id: number; slug: string; name: string; intro: string; 
 export type StaffCategory = Category & { visible: boolean; version: number; plants: number };
 /** `photo` is empty for the picture the app was made with. */
 export type Banner = { title: string; line: string; photo: string | null; video: string | null; ratio: number };
-export type Info = { delivery_fee_paise: number; free_delivery_from_paise: number | null; cod_limit_paise: number };
+export type Info = { delivery_fee_paise: number; free_delivery_from_paise: number | null; cod_limit_paise: number; online: boolean };
 /** What a customer sees of an order. The day is empty until the shop confirms it. */
 export type MyOrder = Omit<Order, "slot"> & { slot: Slot | null };
 export type Slot = { id: number; starts_at: string; ends_at: string; full: boolean };
 export type QuoteLine = { size_id: number; qty: number; name: string; slug: string; label: string; height_cm: number; photo: string | null; price_paise: number; available: number | null; ok: boolean };
-export type Quote = { lines: QuoteLine[]; unavailable: number[]; items_paise: number; delivery_paise: number; total_paise: number; cod_allowed: boolean; cod_reason: "online_only" | "over_limit" | null; cod_limit_paise: number; full: boolean };
+export type Quote = { lines: QuoteLine[]; unavailable: number[]; items_paise: number; delivery_paise: number; total_paise: number; cod_allowed: boolean; cod_reason: "online_only" | "over_limit" | null; cod_limit_paise: number; online: boolean; full: boolean };
 export type Address = { id: number; name: string; phone: string; line1: string; line2: string; landmark: string; pincode: string };
 export type Me = { id: number; name: string | null; phone: string; role: "customer" | "owner" | "manager" | "rider" | "admin"; shop_id: number | null };
 export type Status = "awaiting_payment" | "placed" | "confirmed" | "packed" | "out_for_delivery" | "delivered" | "delivery_failed" | "rejected" | "cancelled";

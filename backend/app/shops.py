@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from . import clock
 from .audit import audit
+from .config import settings
 from .db import DB
 from .errors import ApiError, not_found
 from .fields import PincodeText, words
@@ -52,7 +53,7 @@ def read_settings(user: Staff, db: DB):
 @router.get("/delivery-info")
 def delivery_info(db: DB):
     """What any visitor may know before giving an address."""
-    return {k: get_setting(db, k) for k in ("delivery_fee_paise", "free_delivery_from_paise", "cod_limit_paise")}
+    return {k: get_setting(db, k) for k in ("delivery_fee_paise", "free_delivery_from_paise", "cod_limit_paise")} | {"online": bool(settings.razorpay_key_id)}
 
 
 @router.put("/settings")
