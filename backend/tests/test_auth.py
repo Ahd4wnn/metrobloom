@@ -97,6 +97,14 @@ def test_owner_blocked_until_totp(client, sent_otps, clock_at):
     assert code(client.post("/api/v1/auth/totp", json={"code": good})) == "wrong_code"  # a code works once
 
 
+def test_the_second_step_can_be_switched_off(client, make_user, sent_otps, monkeypatch):
+    monkeypatch.setattr(auth.settings, "authenticator", False)
+    owner = make_user("owner").phone
+    ask(client, owner)
+    assert verify(client, sent_otps[-1], owner).json()["mfa_required"] is False
+    assert client.get("/api/v1/staff").status_code == 200
+
+
 def test_totp_locks_after_five_wrong(client, sent_otps, clock_at):
     clock_at(now := clock.now())
     totp = pyotp.TOTP(create("admin", PHONE, "Dev"))

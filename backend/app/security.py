@@ -36,7 +36,7 @@ def start_session(db: Session, user: User) -> tuple[str, LoginSession, timedelta
     row = LoginSession(
         token_hash=hashlib.sha256(token.encode()).hexdigest(),
         user_id=user.id,
-        mfa_ok=user.role not in SECOND_FACTOR,
+        mfa_ok=not settings.authenticator or user.role not in SECOND_FACTOR,
         expires_at=clock.now() + life,
     )
     db.add(row)
