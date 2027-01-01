@@ -33,6 +33,7 @@ import java.io.File
 import java.net.URL
 import metrobloom.lib.Api
 import metrobloom.lib.Store
+import metrobloom.lib.Updates
 import metrobloom.you.offerOwnNumber
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -77,6 +78,8 @@ class ShopTest {
     /** What the SMS would say. */
     private fun code(number: String) = Regex("\\d{6}").find(URL("$site/test/code/$number").readText())!!.value
     private fun type(text: String) = rule.onNode(hasSetTextAction()).performTextReplacement(text)
+    /** Only newer phones ask, and only until someone said yes. */
+    private fun notNow(name: String) { if (Updates.mustAsk(phone.targetContext)) { see("Know when your plants come"); picture(name); press("Not now") } }
     private val newNumber = "98${(10_000_000..99_999_999).random()}"
 
     private fun firstTime() {
@@ -98,7 +101,7 @@ class ShopTest {
         press("Send a new code"); rule.waitUntil(10_000) { code(newNumber) != right }
         type(code(newNumber)) // the sixth digit sends it
         see("What is your name?"); assertEquals("+91$newNumber", Store.me?.phone); picture("w7-name")
-        app.recreate(); see("What is your name?"); type(" Meenakshi "); press("Continue")
+        app.recreate(); see("What is your name?"); type(" Meenakshi "); press("Continue"); notNow("w8-updates")
         see("Big plants, brought home"); assertEquals("Meenakshi", Store.me?.name)
         app.recreate(); see("Big plants, brought home")
     }
@@ -183,9 +186,15 @@ class ShopTest {
         shop(); tab("Account"); picture("a1-account"); press("Sign up or log in")
         see("We text you a code. No password to remember."); picture("a2-phone")
         type(newNumber); press("Continue"); see("Enter the code"); picture("a3-code")
-        see("Test version. Your code is ${code(newNumber)}."); press("Use this code"); see("What is your name?"); press("Not now"); see("Your account"); see("Order updates"); see("${newNumber.take(5)} ${newNumber.drop(5)}"); picture("a4-logged-in")
+        see("Test version. Your code is ${code(newNumber)}."); press("Use this code"); see("What is your name?"); press("Not now"); notNow("a6-updates"); see("Your account"); see("Order updates"); see("${newNumber.take(5)} ${newNumber.drop(5)}"); picture("a4-logged-in")
         press("Log out"); rule.waitUntil(10_000) { Store.me == null }
         assertNull(Api.token)
+    }
+
+    @Test fun deleting_the_account() {
+        shop(); tab("Account"); press("Sign up or log in"); type(newNumber); press("Continue"); see("Enter the code"); press("Use this code"); see("What is your name?"); press("Not now"); notNow("a6-updates"); see("Order updates")
+        rule.onNodeWithText("Delete account").performScrollTo().performClick(); see("Delete your account?"); Thread.sleep(1200); picture("a5-delete"); press("Keep it"); see("Delete account"); rule.onNodeWithText("Delete account").performScrollTo().performClick(); see("Delete for good"); rule.waitForIdle(); press("Delete for good")
+        see("Join MetroBloom"); assertNull(Api.token)
     }
 
     @Test fun no_connection_and_trying_again() {

@@ -7,8 +7,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -22,14 +24,21 @@ import kotlinx.serialization.json.put
 import metrobloom.MainActivity
 import metrobloom.R
 
-private const val ORDERS = "orders"
+/** Android keeps a channel as it was first made, so a new sound needs a new name here, in the manifest and in the server's firebase.py. */
+private const val ORDERS = "updates"
 
 /** Tells people what happens with their order, also while the app is closed. Google's Firebase brings the news from our server. */
 object Updates {
     private fun Context.notifications() = getSystemService(NotificationManager::class.java)
 
     fun open(context: Context) = context.notifications().createNotificationChannel(
-        NotificationChannel(ORDERS, "Order updates", NotificationManager.IMPORTANCE_HIGH).apply { description = "When your order is confirmed, on its way or delivered" },
+        NotificationChannel(ORDERS, "Order updates", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "When your order is confirmed, on its way or delivered"
+            // By name, because the number of a file changes from one version of the app to the next.
+            val name = context.resources.getResourceEntryName(R.raw.bloom)
+            setSound("android.resource://${context.packageName}/raw/$name".toUri(), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            enableVibration(true)
+        },
     )
 
     fun on(context: Context) = context.notifications().run { areNotificationsEnabled() && getNotificationChannel(ORDERS)?.importance != NotificationManager.IMPORTANCE_NONE }

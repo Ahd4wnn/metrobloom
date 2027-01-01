@@ -22,7 +22,7 @@
         <!-- How Android shows an update while the app is closed. Nothing is registered at Google until someone logs in. -->
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/note" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/orange" />
-        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="orders" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="updates" />
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
     </application>
 </manifest>

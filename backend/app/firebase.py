@@ -83,7 +83,7 @@ def deliver(db: Session, m: Message) -> None:
     failed = reached = 0
     for token in phones(db, m.phone):
         # A newer update takes the place of the one before it, because both carry the order's number as their tag.
-        look = {"channel_id": "orders", "tag": m.params["number"]}
+        look = {"channel_id": "updates", "tag": m.params["number"]}
         body = {"token": token, "notification": {"title": title, "body": text}, "android": {"priority": "HIGH", "ttl": "43200s", "notification": look}}
         r = httpx.post(f"https://fcm.googleapis.com/v1/projects/{key()['project_id']}/messages:send", headers={"Authorization": f"Bearer {_access()}"}, json={"message": body}, timeout=10)
         if "UNREGISTERED" in r.text:  # the app was removed from that phone

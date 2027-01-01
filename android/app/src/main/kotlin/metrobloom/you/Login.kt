@@ -1,5 +1,6 @@
 package metrobloom.you
 
+import android.Manifest
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -31,6 +32,7 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.liveRegion
@@ -58,6 +60,7 @@ import metrobloom.lib.Me
 import metrobloom.lib.Ok
 import metrobloom.lib.Problem
 import metrobloom.lib.Store
+import metrobloom.lib.Updates
 import metrobloom.look.Act
 import metrobloom.look.Field
 import metrobloom.look.Kind
@@ -77,7 +80,7 @@ var offerOwnNumber = true
  * The step survives a trip to the messages app, even if the phone closes this one meanwhile.
  */
 private class Login(kept: SavedStateHandle) : ViewModel() {
-    var step by kept.saveable { mutableIntStateOf(if (Store.me == null) 0 else NAME) }
+    var step by kept.saveable { mutableIntStateOf(Store.me.let { if (it == null) 0 else if (it.name.isNullOrBlank()) NAME else UPDATES }) }
     var phone by kept.saveable { mutableStateOf("") }
     /** Only a test server tells the code. Testers then need no SMS. */
     var beta by kept.saveable { mutableStateOf<String?>(null) }
@@ -110,11 +113,15 @@ private class Login(kept: SavedStateHandle) : ViewModel() {
 }
 
 private const val NAME = 3
+private const val UPDATES = 4
 
 /** Signing up and logging in are the same thing, so nobody has to know which one they need. */
 @Composable
-fun LoginForm(done: () -> Unit, skip: (() -> Unit)? = null) {
+fun LoginForm(leave: () -> Unit, skip: (() -> Unit)? = null) {
     val login = viewModel { Login(createSavedStateHandle()) }
+    val context = LocalContext.current
+    val done = { if (Updates.mustAsk(context)) login.step = UPDATES else leave() }
+    if (login.step == UPDATES) return AskForUpdates(leave)
     val act = viewModel<Act>(key = "login") { Act() }
     val first = login.step == 0
     val send = { act.run(login::send) }
@@ -155,6 +162,18 @@ fun LoginForm(done: () -> Unit, skip: (() -> Unit)? = null) {
         if (login.step == NAME) Link("Not now", done)
         if (login.step == 1) { Link("Send a new code", send); Link("Use another number", another) }
     }
+}
+
+/** Says what the notifications are for before Android asks, because Android asks only once or twice. */
+@Composable
+private fun AskForUpdates(leave: () -> Unit) {
+    BackHandler(onBack = leave)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { leave() }
+    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        Title("Know when your plants come"); Text("We tell you the day, when they leave the shop and when they arrive. No adverts.")
+    }
+    MainButton("Turn on notifications", { ask.launch(Manifest.permission.POST_NOTIFICATIONS) }, Modifier.padding(top = 24.dp).fillMaxWidth(), Kind.Primary)
+    Link("Not now", leave)
 }
 
 /** One press on the field, one press on your own number, and the code is on its way. Phones without Google simply show the keyboard. */
