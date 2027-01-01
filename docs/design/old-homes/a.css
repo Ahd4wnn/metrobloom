@@ -1,0 +1,74 @@
+/* Home page A, "Window light". The wall in the photo carries on up the page, and its colour follows the time of day. */
+.da {
+  --wall: #765940; --on: #fffaf3; --ink: #2a1c14; --soft: #6a574a; --paper: #fdfbf8; --line: #e4dbd1; --orange: #f26a1b; position: relative;
+  font: 400 20px/32px "Alegreya Sans", sans-serif; font-variant-numeric: lining-nums; color: var(--ink); background: var(--paper);
+
+  &[data-time="morning"] { --wall: #bda487; --on: #1f140d; }
+  &[data-time="midday"] { --wall: #ccb497; --on: #1f140d; }
+  &[data-time="night"] { --wall: #6e5b4b; }
+
+  & h1, & h2 { font-weight: 500; letter-spacing: -0.015em; text-align: center; text-wrap: balance; }
+  & h1 { font-size: 40px; line-height: 40px; }
+  & h2 { font-size: 32px; line-height: 40px; }
+  & h3 { font-size: 24px; line-height: 32px; font-weight: 700; }
+  & a, & label { cursor: pointer; }
+  & :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 2px; }
+
+  & .room, & header { color: var(--on); transition: background-color 700ms ease, color 300ms ease; }
+  & .room { background: var(--wall); }
+  & header { position: absolute; z-index: 1; inset: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 72px; padding-inline: 16px; }
+  & header nav { display: flex; gap: 32px; }
+  & header nav:last-child { justify-content: end; }
+  & header nav a { display: grid; align-items: center; min-height: 48px; }
+  & header nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
+  & .mark { display: grid; align-items: center; min-height: 48px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  & .room h1 { padding: 104px 16px 0; max-width: 960px; margin-inline: auto; }
+  & .lead { padding: 16px 24px 0; min-height: 80px; max-width: 720px; margin-inline: auto; text-align: center; text-wrap: balance; }
+
+  /* Each photo carries extra wall above it (docs/design/tools/photos.py), so it reaches up behind the text without an edge. */
+  & .room { overflow: clip; isolation: isolate; }
+  & .view { position: relative; z-index: -1; aspect-ratio: 4 / 5; margin-top: -40px; }
+  & .view img { position: absolute; bottom: 0; left: -112.4%; width: 222.2%; max-width: none; opacity: 0; transition: opacity 700ms ease; }
+  & .view img[data-on="true"] { opacity: 1; }
+
+  & .times { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 4px; margin-top: 16px; }
+  & .times label { position: relative; display: grid; place-items: center; height: 48px; padding-inline: 12px; border-radius: 4px; font-size: 18px; font-weight: 500; transition: background-color 150ms ease, color 150ms ease; }
+  & .times input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  & .times label:hover { box-shadow: inset 0 0 0 1px currentColor; }
+  & .times label:has(:checked) { background: var(--paper); color: var(--ink); }
+  & .times label:has(:focus-visible) { outline: 3px solid currentColor; outline-offset: 3px; }
+
+  & .spots, & .care, & .end { padding: 80px 16px 0; max-width: 1312px; margin-inline: auto; }
+  & .three { display: grid; gap: 56px; margin-top: 48px; text-align: center; }
+  & .three p { color: var(--soft); text-wrap: balance; }
+  & .spots ul { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  & .spots li a { display: grid; }
+  & .spots li img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; margin-bottom: 8px; }
+  & .spots li span:first-of-type { font-weight: 700; }
+  & .spots li a:hover span:first-of-type { text-decoration: underline; text-underline-offset: 6px; }
+  & .price { color: var(--soft); }
+  & .care li img { width: 100%; aspect-ratio: 4 / 5; border-radius: 4px; margin-bottom: 24px; }
+  & .care li p { max-width: 36ch; margin: 8px auto 0; }
+
+  & .end { text-align: center; padding-bottom: 96px; }
+  & .end p { margin: 8px 0 32px; color: var(--soft); }
+  & .go { display: inline-grid; place-items: center; height: 56px; padding-inline: 32px; border: 0; border-radius: 4px; background: var(--orange); font-weight: 700; transition: background-color 150ms ease, color 150ms ease; }
+  & .go:hover { background: var(--ink); color: var(--paper); }
+  & .go:active { background: #000; }
+  & footer { padding: 24px 16px; border-top: 1px solid var(--line); text-align: center; font-size: 16px; line-height: 24px; color: var(--soft); }
+
+  @media (max-width: 767px) { & header nav a:nth-child(2), & header nav:last-child a:first-child { display: none; } & header nav:last-child a { display: grid; } }
+  @media (min-width: 768px) {
+    & h1 { font-size: 72px; line-height: 72px; letter-spacing: -0.025em; }
+    & h2 { font-size: 48px; line-height: 56px; }
+    & header, & .spots, & .care, & .end { padding-inline: 48px; }
+    & .room h1 { padding-top: 112px; }
+    & .lead { font-size: 24px; min-height: 48px; }
+    & .view { aspect-ratio: 16 / 9; margin-top: -64px; }
+    & .view img { left: 0; width: 100%; }
+    & .times { gap: 8px; } & .times label { padding-inline: 24px; font-size: 20px; }
+    & .spots, & .care, & .end { padding-top: 128px; }
+    & .three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin-top: 64px; }
+    & .end { padding-bottom: 128px; }
+  }
+}

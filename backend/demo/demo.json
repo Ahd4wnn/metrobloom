@@ -1,0 +1,375 @@
+{
+ "categories": [
+  {
+   "id": "big",
+   "name": "Big plants",
+   "intro": "A metre tall or more. We carry them to your door."
+  },
+  {
+   "id": "flowering",
+   "name": "Flowering plants",
+   "intro": "Most of these flower best with at least four hours of sun a day."
+  },
+  {
+   "id": "fruit",
+   "name": "Fruit trees",
+   "intro": "Fruit trees need sun, a big pot and some patience. Each one says how long until it fruits."
+  },
+  {
+   "id": "indoor",
+   "name": "Indoor plants",
+   "intro": "Plants that live happily away from direct sun."
+  },
+  {
+   "id": "outdoor",
+   "name": "Outdoor plants",
+   "intro": "Tough plants for gardens, terraces and open corridors."
+  }
+ ],
+ "plants": [
+  {
+   "photo": "lemon",
+   "name": "Lemon tree",
+   "categories": [
+    "fruit",
+    "outdoor"
+   ],
+   "sizes": [
+    [
+     "Young",
+     45,
+     44900
+    ],
+    [
+     "Medium",
+     90,
+     89900
+    ],
+    [
+     "Large",
+     120,
+     159900
+    ]
+   ],
+   "fact": "First lemons in 1 to 2 years",
+   "arrives": "Without fruit",
+   "light": "full_sun",
+   "water": "twice_week",
+   "difficulty": "easy",
+   "pet_safe": false,
+   "places": [
+    "balcony",
+    "terrace",
+    "garden"
+   ]
+  },
+  {
+   "photo": "orange",
+   "name": "Orange tree",
+   "categories": [
+    "fruit",
+    "outdoor"
+   ],
+   "sizes": [
+    [
+     "Young",
+     45,
+     49900
+    ],
+    [
+     "Medium",
+     100,
+     109900
+    ]
+   ],
+   "fact": "First fruit in 2 to 3 years",
+   "arrives": "Without fruit",
+   "light": "full_sun",
+   "water": "twice_week",
+   "difficulty": "medium",
+   "pet_safe": false,
+   "places": [
+    "terrace",
+    "garden"
+   ]
+  },
+  {
+   "photo": "marigold",
+   "name": "Marigold",
+   "categories": [
+    "flowering",
+    "outdoor"
+   ],
+   "sizes": [
+    [
+     "Small",
+     30,
+     14900
+    ]
+   ],
+   "fact": "Flowers for months",
+   "arrives": "",
+   "light": "full_sun",
+   "water": "two_days",
+   "difficulty": "easy",
+   "pet_safe": true,
+   "places": [
+    "balcony",
+    "garden"
+   ]
+  },
+  {
+   "photo": "hibiscus",
+   "name": "Hibiscus",
+   "categories": [
+    "flowering",
+    "outdoor"
+   ],
+   "sizes": [
+    [
+     "Small",
+     40,
+     29900
+    ],
+    [
+     "Medium",
+     75,
+     59900
+    ]
+   ],
+   "fact": "Flowers all year",
+   "arrives": "",
+   "light": "full_sun",
+   "water": "two_days",
+   "difficulty": "easy",
+   "pet_safe": true,
+   "places": [
+    "balcony",
+    "terrace",
+    "garden"
+   ]
+  },
+  {
+   "photo": "bougainvillea",
+   "name": "Bougainvillea",
+   "categories": [
+    "flowering",
+    "outdoor"
+   ],
+   "sizes": [
+    [
+     "Small",
+     45,
+     34900
+    ],
+    [
+     "Medium",
+     90,
+     79900
+    ]
+   ],
+   "fact": "Flowers most in dry months",
+   "arrives": "",
+   "light": "full_sun",
+   "water": "once_week",
+   "difficulty": "medium",
+   "pet_safe": false,
+   "places": [
+    "balcony",
+    "terrace",
+    "garden"
+   ]
+  },
+  {
+   "photo": "jasmine",
+   "name": "Jasmine",
+   "categories": [
+    "flowering",
+    "outdoor"
+   ],
+   "sizes": [
+    [
+     "Small",
+     40,
+     24900
+    ],
+    [
+     "Medium",
+     75,
+     54900
+    ]
+   ],
+   "fact": "Fragrant in the evening",
+   "arrives": "",
+   "light": "full_sun",
+   "water": "two_days",
+   "difficulty": "easy",
+   "pet_safe": true,
+   "places": [
+    "balcony",
+    "garden"
+   ]
+  },
+  {
+   "photo": "snake",
+   "name": "Snake plant",
+   "categories": [
+    "indoor"
+   ],
+   "sizes": [
+    [
+     "Small",
+     30,
+     29900
+    ],
+    [
+     "Medium",
+     45,
+     44900
+    ]
+   ],
+   "fact": "Lives in low light",
+   "arrives": "",
+   "light": "low",
+   "water": "rare",
+   "difficulty": "easy",
+   "pet_safe": false,
+   "places": []
+  },
+  {
+   "photo": "rubber",
+   "name": "Rubber plant",
+   "categories": [
+    "indoor"
+   ],
+   "sizes": [
+    [
+     "Small",
+     30,
+     39900
+    ],
+    [
+     "Medium",
+     60,
+     64900
+    ],
+    [
+     "Large",
+     90,
+     124900
+    ]
+   ],
+   "fact": "Grows tall, stays narrow",
+   "arrives": "",
+   "light": "bright",
+   "water": "once_week",
+   "difficulty": "easy",
+   "pet_safe": false,
+   "places": []
+  },
+  {
+   "photo": "monstera",
+   "name": "Monstera",
+   "categories": [
+    "indoor"
+   ],
+   "sizes": [
+    [
+     "Medium",
+     60,
+     119900
+    ],
+    [
+     "Large",
+     100,
+     219900
+    ]
+   ],
+   "fact": "Spreads wide, needs room",
+   "arrives": "",
+   "light": "bright",
+   "water": "once_week",
+   "difficulty": "easy",
+   "pet_safe": false,
+   "places": []
+  },
+  {
+   "photo": "areca",
+   "name": "Areca palm",
+   "categories": [
+    "indoor",
+    "big"
+   ],
+   "sizes": [
+    [
+     "Medium",
+     90,
+     89900
+    ],
+    [
+     "Large",
+     120,
+     149900
+    ]
+   ],
+   "fact": "Safe for cats and dogs",
+   "arrives": "",
+   "light": "bright",
+   "water": "twice_week",
+   "difficulty": "easy",
+   "pet_safe": true,
+   "places": []
+  },
+  {
+   "photo": "fiddle",
+   "name": "Fiddle-leaf fig",
+   "categories": [
+    "indoor",
+    "big"
+   ],
+   "sizes": [
+    [
+     "Large",
+     160,
+     349900
+    ]
+   ],
+   "fact": "Fills an empty corner",
+   "arrives": "",
+   "light": "bright",
+   "water": "once_week",
+   "difficulty": "medium",
+   "pet_safe": false,
+   "places": []
+  },
+  {
+   "photo": "croton",
+   "name": "Croton",
+   "categories": [
+    "outdoor"
+   ],
+   "sizes": [
+    [
+     "Small",
+     30,
+     19900
+    ],
+    [
+     "Medium",
+     60,
+     44900
+    ]
+   ],
+   "fact": "Brighter in more sun",
+   "arrives": "",
+   "light": "full_sun",
+   "water": "twice_week",
+   "difficulty": "easy",
+   "pet_safe": false,
+   "places": [
+    "balcony",
+    "garden"
+   ]
+  }
+ ]
+}

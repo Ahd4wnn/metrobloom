@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">MetroBloom</string>
+    <color name="orange">#FF5500</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/opening</item>
+    </style>
+</resources>

@@ -1,0 +1,23 @@
+.env
+.devdb/
+node_modules/
+.venv/
+media/
+build/
+.react-router/
+test-results/
+playwright-report/
+__pycache__/
+web/e2e/.people.json
+web/e2e/.orders.json
+android/.gradle-home/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+*.jks
+*.keystore
+google-services.json
+# Firebase: the server key is a secret
+firebase-key.json
+# Review screenshots: 587 MB, made again by the design tests
+docs/design/shots/

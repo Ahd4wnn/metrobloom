@@ -1,0 +1,198 @@
+package metrobloom
+
+import android.graphics.Bitmap
+import android.os.Build
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.net.URL
+import metrobloom.lib.Api
+import metrobloom.lib.Store
+import metrobloom.you.offerOwnNumber
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+/** The real app against the test server of this project (backend/tests/e2e_server.py on port 8001). First: adb reverse tcp:8001 tcp:8001 */
+@OptIn(ExperimentalTestApi::class)
+class ShopTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val phone = InstrumentationRegistry.getInstrumentation()
+    private val site = "http://127.0.0.1:8001"
+    private lateinit var app: ActivityScenario<MainActivity>
+
+    @Before fun open() {
+        Api.site = site
+        phone.runOnMainSync { Store.cart.forEach { Store.setQty(it.size_id, 0) }; Store.saved.forEach { Store.save(it, false) }; Store.clearSearches(); Store.forget(); Store.welcome(true) }
+        offerOwnNumber = false
+        if (Build.VERSION.SDK_INT >= 34) rule.enableAccessibilityChecks()
+    }
+
+    /** Most tests start in the shop, as on every opening after the first. */
+    private fun shop() { app = ActivityScenario.launch(MainActivity::class.java); see("Big plants, brought home") }
+
+    @After fun close() { if (::app.isInitialized) app.close() }
+
+    private fun see(text: String, part: Boolean = false) = rule.waitUntil(15_000) { rule.onAllNodes(hasText(text, substring = part)).fetchSemanticsNodes().isNotEmpty() }
+    private fun press(text: String): SemanticsNodeInteraction = rule.onAllNodes(hasText(text) and hasClickAction()).onFirst().performClick()
+    private fun tab(name: String) { press(name); rule.waitForIdle() }
+    private fun scrollTo(text: String) = rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(text))
+
+    private fun scrollToSays(text: String) = rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasContentDescription(text))
+
+    /** Kept in the app's own folder, to be looked at after the run. */
+    private fun picture(name: String) {
+        rule.waitForIdle()
+        Thread.sleep(700) // photos fade in from the server
+        val to = File(phone.targetContext.getExternalFilesDir(null), "$name.png")
+        to.outputStream().use { phone.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 90, it) }
+    }
+
+    /** What the SMS would say. */
+    private fun code(number: String) = Regex("\\d{6}").find(URL("$site/test/code/$number").readText())!!.value
+    private fun type(text: String) = rule.onNode(hasSetTextAction()).performTextReplacement(text)
+    private val newNumber = "98${(10_000_000..99_999_999).random()}"
+
+    private fun firstTime() {
+        phone.runOnMainSync { Store.welcome(false) }
+        app = ActivityScenario.launch(MainActivity::class.java)
+        see("Sign up or log in")
+    }
+
+    @Test fun signing_up_the_first_time_it_opens() {
+        firstTime(); picture("w1-first")
+        type("12"); press("Continue"); rule.waitUntil(10_000) { rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error)).fetchSemanticsNodes().isNotEmpty() }; picture("w2-wrong")
+        type(newNumber); rule.onNode(hasSetTextAction()).performClick(); Thread.sleep(1200); picture("w3-keyboard")
+        press("Continue"); see("Enter the code"); picture("w4-code")
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("Sign up or log in"); see(newNumber)
+        press("Continue"); see("Enter the code")
+        app.recreate(); see("We sent 6 digits to $newNumber.")
+        val right = code(newNumber)
+        type(if (right == "000000") "111111" else "000000"); see("That code is not right. Please check it and try again."); picture("w5-wrong-code"); assertNull(Store.me)
+        press("Send a new code"); rule.waitUntil(10_000) { code(newNumber) != right }
+        type(code(newNumber)) // the sixth digit sends it
+        see("Big plants, brought home"); assertEquals("+91$newNumber", Store.me?.phone)
+        app.recreate(); see("Big plants, brought home")
+    }
+
+    @Test fun signing_up_can_wait_even_without_a_connection() {
+        firstTime(); Api.site = "http://127.0.0.1:1"
+        type(newNumber); press("Continue")
+        see("No connection. Please check your internet and try again."); picture("w6-offline")
+        Api.site = site
+        press("Look around first"); see("Big plants, brought home"); assertNull(Store.me)
+    }
+
+    private fun says(text: String) = rule.onAllNodes(hasContentDescription(text)).onFirst()
+    private fun seeSays(text: String) = rule.waitUntil(15_000) { rule.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun buying_from_a_category_to_the_cart() {
+        shop(); picture("1-home")
+        rule.onAllNodes(hasText("Fruit trees") and hasClickAction()).onFirst().performScrollTo().performClick()
+        see("2 plants"); picture("2-category")
+        press("Lemon tree"); see("Delivery"); picture("3-plant")
+        press("Large"); see("₹1,599")
+        rule.onAllNodes(hasScrollToIndexAction()).onFirst().performTouchInput { swipeLeft() }; rule.waitForIdle(); picture("4-swiped")
+        press("Height"); rule.waitForIdle(); rule.onNodeWithContentDescription("Drawn to scale: a plant of 120 cm next to a person of 165 cm.").assertIsDisplayed(); picture("5-height")
+        press("Add to cart"); see("View cart"); says("One more Lemon tree").performClick(); picture("6-added")
+        rule.onNodeWithText("What it needs").performScrollTo(); picture("7-needs")
+        press("View cart"); see("₹3,247"); picture("8-cart") // 2 x 1,599 + 49
+        rule.onNodeWithText("Checkout").assertIsNotEnabled()
+        says("One less Lemon tree").performClick(); see("₹1,648")
+        // What is in the cart is still there after the app was closed.
+        app.recreate(); see("₹1,648")
+        says("Remove Lemon tree").performClick(); see("Lemon tree removed"); picture("9-undo")
+        press("Undo"); see("₹1,648")
+        says("Remove Lemon tree").performClick(); see("Your cart is empty")
+    }
+
+    @Test fun adding_from_a_card() {
+        shop()
+        scrollToSays("Add Lemon tree, choose a size"); says("Add Lemon tree, choose a size").performScrollTo().performClick()
+        see("Choose a size"); says("Add Lemon tree, Medium, 90 cm").performClick(); seeSays("One more Lemon tree"); picture("c1-sizes")
+        press("Done"); rule.waitUntil(5_000) { rule.onAllNodes(hasText("Choose a size")).fetchSemanticsNodes().isEmpty() }
+        says("Add Marigold, Small, 30 cm").performScrollTo().performClick(); seeSays("1 of Marigold")
+        see("2 plants"); picture("c2-bar")
+        press("View cart"); see("₹1,097") // 899 + 149 + 49
+    }
+
+    @Test fun home_page_to_the_end() {
+        shop()
+        scrollTo("Not sure what to pick?"); picture("h1-middle")
+        rule.onAllNodes(hasText("I forget to water") and hasClickAction()).onFirst().performScrollTo().performClick()
+        see("Happy with water every 2 to 3 weeks."); picture("h2-shortcut")
+        // The tab that is already open goes back to its first page.
+        press("Shop"); scrollTo("Under ₹500"); picture("h3-end")
+        press("Shop"); rule.waitUntil(5_000) { rule.onAllNodes(hasText("Big plants, brought home")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun tabs_remember_where_you_were() {
+        shop()
+        rule.onAllNodes(hasText("Fruit trees") and hasClickAction()).onFirst().performScrollTo().performClick(); see("2 plants")
+        tab("Cart"); see("Your cart is empty"); tab("Shop"); see("2 plants")
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("Big plants, brought home")
+    }
+
+    @Test fun searching() {
+        shop(); press("Search for a plant")
+        rule.waitUntil(5_000) { rule.onAllNodes(hasSetTextAction() and isFocused()).fetchSemanticsNodes().isNotEmpty() }; picture("s1-search")
+        type("lemon"); see("1 plant"); picture("s2-found")
+        press("Lemon tree"); see("Delivery")
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("1 plant")
+        type("50% \"off\" & more"); see("No plant matches \"50% \"off\" & more\". Try another name."); picture("s3-none")
+        says("Clear").performClick(); see("Your last searches"); see("lemon"); picture("s4-last")
+        press("lemon"); see("1 plant")
+    }
+
+    @Test fun saving_a_plant() {
+        shop()
+        scrollToSays("Save Lemon tree"); says("Save Lemon tree").performScrollTo().performClick(); seeSays("Saved, Lemon tree")
+        tab("Account"); press("Saved plants"); see("Lemon tree"); picture("v1-saved")
+        says("Saved, Lemon tree").performClick(); see("No saved plants yet"); picture("v2-none")
+    }
+
+    @Test fun logging_in_later_and_out() {
+        shop(); tab("Account"); picture("a1-account"); press("Sign up or log in")
+        see("We text you a code. No password to remember."); picture("a2-phone")
+        type(newNumber); press("Continue"); see("Enter the code"); picture("a3-code")
+        see("Test version. Your code is ${code(newNumber)}."); press("Use this code"); see("Your account"); see("Order updates"); see("${newNumber.take(5)} ${newNumber.drop(5)}"); picture("a4-logged-in")
+        press("Log out"); rule.waitUntil(10_000) { Store.me == null }
+        assertNull(Api.token)
+    }
+
+    @Test fun no_connection_and_trying_again() {
+        shop()
+        Api.site = "http://127.0.0.1:1" // nothing listens here
+        rule.onAllNodes(hasText("Fruit trees") and hasClickAction()).onFirst().performScrollTo().performClick()
+        see("No connection. Please check your internet and try again."); picture("n1-offline")
+        Api.site = site
+        press("Try again"); see("Lemon tree")
+    }
+}
