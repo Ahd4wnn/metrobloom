@@ -107,8 +107,8 @@ class ShopTest {
     }
 
     @Test fun signing_up_can_wait_even_without_a_connection() {
-        firstTime(); Api.site = "http://127.0.0.1:1"
-        type(newNumber); press("Continue")
+        firstTime(); Api.site = "http://127.0.0.1:1" // then wait for the keyboard, which moves the button
+        type(newNumber); Thread.sleep(1200); press("Continue")
         see("No connection. Please check your internet and try again."); picture("w6-offline")
         Api.site = site
         press("Look around first"); see("Big plants, brought home"); assertNull(Store.me)
