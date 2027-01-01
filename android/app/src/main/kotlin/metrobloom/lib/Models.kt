@@ -19,6 +19,24 @@ import kotlinx.serialization.Serializable
 )
 @Serializable data class Quote(
     val lines: List<QuoteLine>, val unavailable: List<Int>, val items_paise: Long, val delivery_paise: Long, val total_paise: Long,
+    val cod_allowed: Boolean = true, val cod_limit_paise: Long = 0, val full: Boolean = false,
+)
+@Serializable data class Address(val id: Int, val name: String, val phone: String, val line1: String, val line2: String, val landmark: String = "", val pincode: String)
+@Serializable data class Place(val line1: String, val line2: String, val landmark: String = "", val pincode: String)
+@Serializable data class Slot(val starts_at: String, val ends_at: String)
+@Serializable data class Rider(val name: String? = null)
+@Serializable data class Refund(val id: Int, val amount_paise: Long, val status: String, val decision_reason: String? = null)
+@Serializable data class OrderItem(val size_id: Int, val name: String, val label: String, val price_paise: Long, val qty: Int, val photo: String? = null)
+@Serializable data class Times(
+    val created_at: String, val placed_at: String? = null, val confirmed_at: String? = null, val packed_at: String? = null,
+    val out_at: String? = null, val delivered_at: String? = null, val closed_at: String? = null,
+)
+/** What a customer sees of their own order. The day is empty until the shop confirms it. */
+@Serializable data class Order(
+    val number: String, val status: String, val payment_method: String, val delivery_paise: Long, val total_paise: Long, val received_paise: Long = 0,
+    val slot: Slot? = null, val customer_name: String, val address: Place? = null, val rider: Rider? = null, val reason: String? = null, val times: Times,
+    val items: List<OrderItem>, val refunds: List<Refund> = emptyList(), val code: String? = null, val rider_phone: String? = null, val shop_phone: String? = null,
+    val can_cancel: Boolean = false, val refund_until: String? = null,
 )
 @Serializable data class Me(val id: Int, val name: String? = null, val phone: String, val role: String, val shop_id: Int? = null)
 @Serializable data class LoggedIn(val user: Me, val mfa_required: Boolean = false, val token: String? = null)

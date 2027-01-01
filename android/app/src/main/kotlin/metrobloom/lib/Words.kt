@@ -1,5 +1,10 @@
 package metrobloom.lib
 
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
 /** Whole rupees without paise, grouped the Indian way. The same on every phone, whatever its language. */
 fun rupees(paise: Long): String {
     val whole = (paise / 100).toString()
@@ -12,6 +17,14 @@ fun count(n: Int, one: String) = "$n $one${if (n == 1) "" else "s"}"
 
 /** "+919845012345" as "98450 12345". */
 fun phone(p: String) = p.removePrefix("+91").let { if (it.length == 10) "${it.take(5)} ${it.drop(5)}" else p }
+
+// Always the time in India, whatever the phone is set to.
+private fun india(iso: String, pattern: String) = OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.of("Asia/Kolkata")).format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
+fun time(iso: String) = india(iso, "h:mm a").replace(":00", "").lowercase()
+fun date(iso: String) = india(iso, "d MMMM")
+fun day(iso: String) = india(iso, "EEEE d MMMM")
+fun stamp(iso: String) = "${india(iso, "EEE")}, ${time(iso)}"
+fun hours(s: Slot) = "${time(s.starts_at)} to ${time(s.ends_at)}"
 
 val Light = mapOf("full_sun" to "Full sun, 4 hours or more", "bright" to "Bright, not direct sun", "low" to "Low to bright")
 val Water = mapOf("two_days" to "Every two days", "twice_week" to "Twice a week", "once_week" to "Once a week", "rare" to "Every 2 to 3 weeks")

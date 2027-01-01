@@ -61,7 +61,7 @@ import metrobloom.look.Type
 import metrobloom.look.load
 
 /** Prices and stock always come from the server. */
-private suspend fun quote(cart: List<CartLine>): Quote = Api.post("/quote", buildJsonObject { put("pincode", null as String?); put("items", Api.json.encodeToJsonElement(cart)) })
+suspend fun quote(cart: List<CartLine>, pincode: String? = null): Quote = Api.post("/quote", buildJsonObject { put("pincode", pincode); put("items", Api.json.encodeToJsonElement(cart)) })
 
 @Composable
 fun CartPage(go: Go) = Column(Modifier.fillMaxSize()) {
@@ -109,9 +109,8 @@ private fun Lines(q: Quote, cart: List<CartLine>, loader: Loader<Quote>, change:
     HorizontalDivider(color = Rule)
     Narrowed(Modifier.padding(top = 8.dp, bottom = 16.dp), gap = 8) {
         Fact("Total", rupees(q.total_paise), line = false, strong = true)
-        // ponytail: checkout is the next part of the app, so the button waits for it.
-        MainButton("Checkout", { }, Modifier.fillMaxWidth(), Kind.Primary, enabled = false)
-        Text(if (stuck) "Please change the plants marked above first." else "Checkout is the next part we are building.", color = Ink2, style = Type.note)
+        MainButton("Checkout", go::checkout, Modifier.fillMaxWidth(), Kind.Primary, enabled = !stuck)
+        if (stuck) Text("Please change the plants marked above first.", color = Ink2, style = Type.note)
     }
 }
 

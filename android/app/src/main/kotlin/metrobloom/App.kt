@@ -2,6 +2,7 @@ package metrobloom
 
 import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -96,6 +97,7 @@ import metrobloom.look.Paper
 import metrobloom.look.Rule
 import metrobloom.look.Type
 import metrobloom.shop.CartPage
+import metrobloom.shop.CheckoutPage
 import metrobloom.shop.Home
 import metrobloom.shop.PlantPage
 import metrobloom.shop.SavedPage
@@ -103,7 +105,10 @@ import metrobloom.shop.SearchPage
 import metrobloom.shop.ShelfPage
 import metrobloom.shop.front
 import metrobloom.you.AccountPage
+import metrobloom.you.AddressesPage
 import metrobloom.you.LoginPage
+import metrobloom.you.OrderPage
+import metrobloom.you.OrdersPage
 import metrobloom.you.Welcome
 import okhttp3.OkHttpClient
 
@@ -121,11 +126,17 @@ class App : Application() {
 }
 
 class MainActivity : ComponentActivity() {
+    /** The order of the notification that was pressed. */
+    private var order by mutableStateOf<String?>(null)
+    private fun read(intent: Intent) { order = intent.getStringExtra("order")?.takeIf { it.matches(Regex("MB-\\d+")) } }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); read(intent) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The app has one light look, so the bars do not follow the phone's dark mode.
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
-        setContent { val known = remember { Store.welcomed }; Look { if (Store.welcomed) MetroBloom(known) else {
+        if (savedInstanceState == null) read(intent)
+        setContent { val known = remember { Store.welcomed }; Look { if (Store.welcomed) MetroBloom(known, order) { order = null } else {
             LaunchedEffect(Unit) { try { front() } catch (_: Problem) { } } // the phone keeps the answers, so the shop is there right after the sign-up
             Welcome { Store.welcome(true) }
         } } }
@@ -141,6 +152,10 @@ class MainActivity : ComponentActivity() {
 @Serializable data class PlantRoute(val slug: String, val from: String)
 @Serializable object SavedRoute
 @Serializable object LoginRoute
+@Serializable object CheckoutRoute
+@Serializable object OrdersRoute
+@Serializable object AddressesRoute
+@Serializable data class OrderRoute(val number: String)
 
 /** Every way to move between pages. */
 class Go(private val nav: NavHostController) {
@@ -163,6 +178,14 @@ class Go(private val nav: NavHostController) {
     fun plant(p: Plant, from: String) { (also ?: this).known[p.slug] = p; plant(p.slug, from) }
     fun saved() = nav.navigate(SavedRoute)
     fun login() = nav.navigate(LoginRoute)
+    fun orders() = nav.navigate(OrdersRoute)
+    fun addresses() = nav.navigate(AddressesRoute)
+    fun order(number: String) = nav.navigate(OrderRoute(number)) { launchSingleTop = true }
+    /** The order takes the place of the checkout, so going back never leads to a finished one. */
+    fun ordered(number: String) = nav.navigate(OrderRoute(number)) { popUpTo<CheckoutRoute> { inclusive = true } }
+    /** Someone who still has to log in does that first, and then lands on the checkout. */
+    fun checkout() { nav.navigate(CheckoutRoute); if (Store.me == null) login() }
+    fun account() = tab(AccountTab)
     fun shop() = tab(ShopTab)
     fun cart() = tab(CartTab)
     fun search() { typing = true; tab(SearchTab) }
@@ -185,7 +208,7 @@ private fun NavBackStackEntry.tab() = tabs.find { destination.hasRoute(it.route:
 
 /** The logo covers the shop while the app opens, but not for someone who just signed up. */
 @Composable
-fun MetroBloom(logo: Boolean) {
+fun MetroBloom(logo: Boolean, order: String?, opened: () -> Unit) {
     val nav = rememberNavController()
     val go = remember(nav) { Go(nav) }
     val entry by nav.currentBackStackEntryAsState()
@@ -221,12 +244,17 @@ fun MetroBloom(logo: Boolean) {
                         page<PlantRoute> { val r = it.toRoute<PlantRoute>(); PlantPage(r.slug, r.from, go) }
                         page<SavedRoute> { SavedPage(go) }
                         page<LoginRoute> { LoginPage(go) }
+                        page<CheckoutRoute> { CheckoutPage(go) }
+                        page<OrdersRoute> { OrdersPage(go) }
+                        page<AddressesRoute> { AddressesPage(go) }
+                        page<OrderRoute> { OrderPage(it.toRoute<OrderRoute>().number, go) }
                     }
                 }
             }
-            // A plant has its own bar with the price, and logging in needs the room for the keyboard.
-            if (here?.hasRoute<PlantRoute>() != true && here?.hasRoute<LoginRoute>() != true && !WindowInsets.isImeVisible) Menu(go)
+            // A plant and the checkout have their own bar with the price, and logging in needs the room for the keyboard.
+            if (here?.hasRoute<PlantRoute>() != true && here?.hasRoute<CheckoutRoute>() != true && here?.hasRoute<LoginRoute>() != true && !WindowInsets.isImeVisible) Menu(go)
         }
+        LaunchedEffect(order) { if (order != null) { opening = false; go.account(); go.order(order); opened() } }
         AnimatedVisibility(opening, enter = EnterTransition.None, exit = fadeOut(tween(300))) {
             Box(Modifier.fillMaxSize().background(Orange), Alignment.Center) { Image(painterResource(R.drawable.logo), null, Modifier.size(288.dp)) } // as in drawable/opening.xml
         }

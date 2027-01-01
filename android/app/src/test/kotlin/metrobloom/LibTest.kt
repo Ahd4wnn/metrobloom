@@ -1,6 +1,10 @@
 package metrobloom
 
 import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
@@ -12,6 +16,10 @@ import metrobloom.lib.Need
 import metrobloom.lib.Ok
 import metrobloom.lib.Problem
 import metrobloom.lib.Size
+import metrobloom.lib.Slot
+import metrobloom.lib.day
+import metrobloom.lib.hours
+import metrobloom.lib.time
 import metrobloom.lib.phone
 import metrobloom.lib.pick
 import metrobloom.lib.rupees
@@ -33,6 +41,11 @@ class WordsTest {
         assertEquals("₹1,599", rupees(159900))
         assertEquals("₹1,23,456.50", rupees(12345650))
         assertEquals("₹1,00,00,000.05", rupees(100000000_5))
+    }
+
+    @Test fun `days and times are those of India`() {
+        assertEquals("Friday 1 January", day("2026-12-31T20:30:00Z")); assertEquals("2 am", time("2026-12-31T20:30:00Z"))
+        assertEquals("3:14 pm", time("2027-01-01T15:14:09.123456+05:30")); assertEquals("10 am to 1 pm", hours(Slot("2027-01-01T04:30:00Z", "2027-01-01T07:30:00Z")))
     }
 
     @Test fun `a phone number is easy to read`() = assertEquals("98450 12345", phone("+919845012345"))
@@ -76,6 +89,20 @@ class ApiTest {
         answer(200, """{"ok":true}""")
         Api.post<Ok>("/auth/otp", buildJsonObject { put("phone", "1") })
         assertEquals("""{"phone":"1"}""", server.takeRequest().body?.utf8())
+    }
+
+    @Test fun `a question that is stopped is not a lost connection`() = runBlocking<Unit> {
+        server.enqueue(MockResponse.Builder().headersDelay(5, TimeUnit.SECONDS).body("{}").build())
+        var said: Problem? = null
+        val job = launch(Dispatchers.IO) { try { Api.get<Ok>("/slow") } catch (p: Problem) { said = p } }
+        server.takeRequest(); job.cancelAndJoin()
+        assertNull(said)
+    }
+
+    @Test fun `an order carries its key, and says which field is wrong`() {
+        answer(422, """{"detail":{"code":"bad_input","message":"Please check what you entered.","fields":{"phone":"That is not a phone number."}}}""")
+        val p = problem { Api.post<Ok>("/orders", key = "abcdefgh") }
+        assertEquals("abcdefgh", server.takeRequest().headers["Idempotency-Key"]); assertEquals(mapOf("phone" to "That is not a phone number."), p.fields)
     }
 
     @Test fun `the server's own words reach the person`() {

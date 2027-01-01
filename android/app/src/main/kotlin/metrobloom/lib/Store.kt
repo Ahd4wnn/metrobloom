@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import java.security.KeyStore
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -43,6 +44,15 @@ object Store {
         cart = cart.with(sizeId, qty)
         kept.edit { putString("cart", Api.json.encodeToString(cart)) }
     }
+
+    /** The same order keeps the same key for an hour, so pressing again after a lost answer never makes a second one. */
+    fun orderKey(order: String): String {
+        val now = System.currentTimeMillis()
+        read<List<String>>("attempt")?.let { (was, key, at) -> if (was == order && now - at.toLong() < 3_600_000) return key }
+        return UUID.randomUUID().toString().also { kept.edit { putString("attempt", Api.json.encodeToString(listOf(order, it, "$now"))) } }
+    }
+
+    fun ordered() { cart = emptyList(); kept.edit { remove("cart"); remove("attempt") } }
 
     fun add(sizeId: Int) = setQty(sizeId, cart.qty(sizeId) + 1)
 

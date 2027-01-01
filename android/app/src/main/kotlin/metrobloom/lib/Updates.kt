@@ -58,7 +58,7 @@ object Updates {
     suspend fun send(address: String) { Api.post<Ok>("/me/phone", buildJsonObject { put("token", address) }) }
 
     fun show(context: Context, title: String?, text: String?, order: String?) {
-        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(context, order.hashCode(), Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("order", order), PendingIntent.FLAG_IMMUTABLE)
         val note = NotificationCompat.Builder(context, ORDERS).setSmallIcon(R.drawable.note).setColor(context.getColor(R.color.orange)).setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build()
         context.notifications().notify(order, 0, note)

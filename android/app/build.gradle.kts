@@ -14,8 +14,8 @@ android {
         applicationId = "in.metrobloom.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
         // For the server on this computer: -Psite=http://127.0.0.1:8000, then adb reverse tcp:8000 tcp:8000
         buildConfigField("String", "SITE", "\"${providers.gradleProperty("site").getOrElse("https://metrobloom.in")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

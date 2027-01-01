@@ -73,6 +73,7 @@ fun AccountPage(go: Go) = Column(Modifier.fillMaxSize()) {
                 if (me.role != "customer") Text("Your work screens are not in the app yet. Please use the website for now.", Modifier.padding(top = 16.dp))
             }
             Column {
+                if (me?.role == "customer") { Line("Your orders", go::orders, icon = Icons.box); Line("Your addresses", go::addresses, icon = Icons.pin) }
                 Line("Saved plants", go::saved, icon = Icons.heart, note = Store.saved.size.takeIf { it > 0 }?.toString())
                 if (me != null) OrderUpdates()
                 listOf("delivery" to "Delivery", "refunds" to "Refunds", "privacy" to "Privacy", "terms" to "Terms", "contact" to "Contact").forEach { (page, name) ->

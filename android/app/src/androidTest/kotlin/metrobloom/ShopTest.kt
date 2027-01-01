@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -29,8 +30,16 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import android.content.Intent
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
+import java.net.HttpURLConnection
 import java.net.URL
+import metrobloom.lib.Me
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertNotEquals
 import metrobloom.lib.Api
 import metrobloom.lib.Store
 import metrobloom.lib.Updates
@@ -128,7 +137,7 @@ class ShopTest {
         press("Add to cart"); see("View cart"); says("One more Lemon tree").performClick(); picture("6-added")
         rule.onNodeWithText("What it needs").performScrollTo(); picture("7-needs")
         press("View cart"); see("₹3,247"); picture("8-cart") // 2 x 1,599 + 49
-        rule.onNodeWithText("Checkout").assertIsNotEnabled()
+        rule.onNodeWithText("Checkout").assertIsEnabled()
         says("One less Lemon tree").performClick(); see("₹1,648")
         // What is in the cart is still there after the app was closed.
         app.recreate(); see("₹1,648")
@@ -195,6 +204,74 @@ class ShopTest {
         shop(); tab("Account"); press("Sign up or log in"); type(newNumber); press("Continue"); see("Enter the code"); press("Use this code"); see("What is your name?"); press("Not now"); notNow("a6-updates"); see("Order updates")
         rule.onNodeWithText("Delete account").performScrollTo().performClick(); see("Delete your account?"); Thread.sleep(1200); picture("a5-delete"); press("Keep it"); see("Delete account"); rule.onNodeWithText("Delete account").performScrollTo().performClick(); see("Delete for good"); rule.waitForIdle(); press("Delete for good")
         see("Join MetroBloom"); assertNull(Api.token)
+    }
+
+    private fun ask(path: String, token: String? = null, body: String? = null) = (URL("$site$path").openConnection() as HttpURLConnection).run {
+        if (token != null) setRequestProperty("Authorization", "Bearer $token")
+        if (body != null) { requestMethod = "POST"; doOutput = true; setRequestProperty("Content-Type", "application/json"); outputStream.use { it.write(body.toByteArray()) } }
+        inputStream.bufferedReader().readText()
+    }
+    private val people by lazy { JSONObject(ask("/test/people")) }
+    private fun work(who: String, path: String, body: String = "{}") = ask("/api/v1$path", people.getJSONObject(who).getString("token"), body)
+    private fun fill(label: String, text: String) = rule.onNode(hasContentDescription(label) and hasSetTextAction()).performScrollTo().performTextReplacement(text)
+    private fun online() = assertEquals(0, rule.onAllNodes(hasText("You are offline.")).fetchSemanticsNodes().size)
+    private fun hideKeyboard() { app.onActivity { WindowCompat.getInsetsController(it.window, it.window.decorView).hide(WindowInsetsCompat.Type.ime()) }; Thread.sleep(700); rule.waitForIdle() }
+    private fun customer(): String = JSONObject(ask("/test/customer", body = "{}")).run { getString("token").also { t -> phone.runOnMainSync { Store.remember(t, Me(0, "Ananya", "+91${getString("phone")}", "customer")) } } }
+    private fun orders(token: String) = JSONArray(ask("/api/v1/orders", token))
+    private fun sizeOf(slug: String, label: String) = JSONObject(ask("/api/v1/plants/$slug")).getJSONArray("sizes").run { (0 until length()).map(::getJSONObject).first { it.getString("label") == label }.getInt("id") }
+
+    @Test fun ordering_with_cash_and_following_it_home() {
+        sizeOf("lemon-tree", "Medium").let { id -> phone.runOnMainSync { Store.add(id) } }
+        shop(); tab("Cart"); see("₹948"); press("Checkout") // 899 + 49
+        // Logging in comes first, and then the checkout is there.
+        see("Sign up or log in"); type(newNumber); press("Continue"); see("Enter the code"); press("Use this code"); see("What is your name?"); type("Meenakshi"); press("Continue"); notNow("k0-updates")
+        see("Where to?"); see("Enter your pincode to see the total."); hideKeyboard(); picture("k1-address"); rule.onNodeWithText("Place order").assertIsNotEnabled()
+        fill("Pincode", "999999"); see("We do not deliver to 999999 yet."); hideKeyboard(); picture("k2-not-here")
+        fill("Pincode", "560038"); hideKeyboard(); see("Cash at your door"); see("₹948")
+        press("Place order"); see("Please fill this in."); see("Please check the address."); picture("k3-missing")
+        fill("House and street", "12, 4th Cross"); fill("Area", "Indiranagar"); hideKeyboard(); picture("k4-filled")
+        // The answer gets lost, and pressing again makes no second order.
+        Api.site = "http://127.0.0.1:1"; press("Place order"); see("No connection. Please check your internet and try again."); picture("k5-offline"); Api.site = site
+        press("Place order"); see("Your order is placed"); picture("k6-placed")
+        val token = Api.token!!; val all = orders(token); assertEquals(1, all.length()); assertEquals(0, Store.cart.size)
+        val n = all.getJSONObject(0).getString("number"); assertEquals("cod", all.getJSONObject(0).getString("payment_method"))
+        // Each step of the shop shows by itself.
+        work("Meera", "/staff/orders/$n/confirm"); see("The shop has your order"); picture("k7-confirmed")
+        work("Meera", "/staff/orders/$n/pack"); see("Your plants are packed"); assertEquals(0, rule.onAllNodes(hasText("Cancel order")).fetchSemanticsNodes().size)
+        work("Meera", "/staff/orders/$n/assign", """{"rider_id": ${people.getJSONObject("Ravi").getInt("id")}}"""); work("Ravi", "/delivery/orders/$n/start"); see("Your plants are on the way")
+        val code = orders(token).getJSONObject(0).getString("code"); see(code); see("Call Ravi"); picture("k8-on-the-way")
+        work("Ravi", "/delivery/orders/$n/complete", """{"code": "$code", "cash_paise": 94800}"""); see("Your plants are home"); see("Paid in cash"); picture("k9-home"); online()
+        rule.onNodeWithText("Order again").performScrollTo(); press("Order again"); see("Your cart"); see("₹948")
+    }
+
+    @Test fun saved_addresses_cancelling_and_the_notification() {
+        val token = customer(); shop(); tab("Account"); picture("o0-account"); press("Your orders"); see("No orders yet"); picture("o1-none"); app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("Your account"); Thread.sleep(500)
+        press("Your addresses"); see("No saved addresses yet"); press("Add an address"); fill("House and street", "7, Church Street"); fill("Area", "Indiranagar"); fill("Pincode", "56003"); hideKeyboard()
+        rule.onNodeWithText("Save address").performScrollTo(); press("Save address"); see("A pincode has 6 digits."); picture("o2-short"); fill("Pincode", "560038"); hideKeyboard(); rule.onNodeWithText("Save address").performScrollTo(); press("Save address"); see("7, Church Street, Indiranagar, 560038"); picture("o3-saved")
+        sizeOf("lemon-tree", "Medium").let { id -> phone.runOnMainSync { Store.add(id) } }
+        tab("Cart"); press("Checkout"); see("7, Church Street"); see("₹948"); picture("o4-checkout")
+        press("Place order"); see("Your order is placed"); val n = orders(token).getJSONObject(0).getString("number")
+        rule.onNodeWithText("Cancel order").performScrollTo(); press("Cancel order"); see("Cancel this order?"); rule.waitForIdle(); rule.onNodeWithText("Yes, cancel").assertIsDisplayed(); picture("o5-sure"); press("Yes, cancel"); see("This order is cancelled"); see("Nothing was charged."); picture("o6-cancelled"); online()
+        // Going back never leads to the finished checkout.
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("Your cart is empty")
+        tab("Account"); see("Your addresses"); tab("Account"); see("Your account"); Thread.sleep(500); press("Your orders"); see("Cancelled"); picture("o7-list"); app.close()
+        // What Android does when someone presses the notification.
+        app = ActivityScenario.launch(Intent(phone.targetContext, MainActivity::class.java).putExtra("order", n)); see("This order is cancelled"); see("Order $n")
+        app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("Your account"); press("Your addresses"); see("7, Church Street, Indiranagar, 560038"); says("Remove 7, Church Street").performClick(); see("No saved addresses yet")
+    }
+
+    @Test fun a_plant_that_sold_out_is_caught_before_the_order() {
+        customer(); shop(); val size = sizeOf("lemon-tree", "Medium")
+        ask("/test/stock/$size/1", body = "{}")
+        try {
+            phone.runOnMainSync { Store.setQty(size, 3) }; tab("Cart"); press("Checkout"); see("Where to?"); fill("Pincode", "560038"); hideKeyboard()
+            see("Only 1 left"); see("1 plant in your cart cannot be delivered."); picture("p1-sold-out"); press("Change your cart"); see("Your cart")
+        } finally { ask("/test/stock/$size/5000", body = "{}") }
+    }
+
+    @Test fun the_same_order_keeps_its_key() = phone.runOnMainSync {
+        val a = Store.orderKey("one"); assertEquals(a, Store.orderKey("one")); assertNotEquals(a, Store.orderKey("two"))
+        val b = Store.orderKey("one"); Store.ordered(); assertNotEquals(b, Store.orderKey("one")) // buying the same again later is a new order
     }
 
     @Test fun no_connection_and_trying_again() {

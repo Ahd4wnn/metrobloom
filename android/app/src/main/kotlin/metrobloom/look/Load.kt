@@ -34,13 +34,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import metrobloom.lib.Api
 import metrobloom.lib.Kept
 import metrobloom.lib.Problem
 
@@ -81,6 +85,13 @@ fun <T : Any> load(key: String, about: Any?, work: suspend () -> T): Loader<T> {
     val loader = viewModel<Loader<T>>(key = key) { Loader() }
     LaunchedEffect(about) { loader.load(about, work) }
     return loader
+}
+
+/** Keeps the page true while someone looks at it. It asks again the moment an order changes, and after the phone was away. */
+@Composable
+fun Live(loader: Loader<*>) {
+    val life = LocalLifecycleOwner.current
+    LaunchedEffect(loader, life) { life.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { Api.live().collect { loader.again() }; delay(5_000) } } }
 }
 
 /** Runs one action at a time, and keeps what went wrong for the page to show. */
