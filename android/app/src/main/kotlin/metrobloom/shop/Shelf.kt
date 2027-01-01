@@ -154,7 +154,7 @@ fun SearchPage(go: Go) = Column(Modifier.fillMaxSize().statusBarsPadding().imePa
     Box(Modifier.padding(16.dp, 8.dp)) {
         Field(
             "Search for a plant", text, { text = it.take(60) }, Modifier.focusRequester(field), hint = "Lemon, palm, flowering", showLabel = false,
-            options = KeyboardOptions(imeAction = ImeAction.Search), actions = KeyboardActions(onSearch = { search(text) }),
+            options = KeyboardOptions(imeAction = ImeAction.Search), actions = KeyboardActions(onSearch = { search(text) }), end = 48.dp,
         )
         if (text.isNotEmpty()) Press(Icons.close, "Clear", { text = ""; q = ""; field.requestFocus() }, Modifier.align(Alignment.CenterEnd))
     }

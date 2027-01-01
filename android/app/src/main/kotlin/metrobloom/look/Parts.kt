@@ -64,6 +64,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -96,7 +97,7 @@ fun Title(text: String, modifier: Modifier = Modifier, style: TextStyle = Type.t
 @Composable
 fun Field(
     label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String = "", error: String? = null,
-    style: TextStyle = Type.body.copy(textAlign = TextAlign.Start), options: KeyboardOptions = KeyboardOptions.Default, actions: KeyboardActions = KeyboardActions.Default, showLabel: Boolean = true,
+    style: TextStyle = Type.body.copy(textAlign = TextAlign.Start), options: KeyboardOptions = KeyboardOptions.Default, actions: KeyboardActions = KeyboardActions.Default, showLabel: Boolean = true, end: Dp = 16.dp,
 ) = Column(modifier, Arrangement.spacedBy(8.dp)) {
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
@@ -105,7 +106,7 @@ fun Field(
         value, onChange, Modifier.fillMaxWidth().semantics { contentDescription = label; if (error != null) error(error) },
         textStyle = style.copy(color = Ink), keyboardOptions = options, keyboardActions = actions, singleLine = true, interactionSource = touch, cursorBrush = SolidColor(Ink),
         decorationBox = { input ->
-            Box(Modifier.heightIn(min = 48.dp).background(Paper, Shape).border(if (focused) 2.dp else 1.dp, if (error != null) Alarm else if (focused) Ink else Ink3, Shape).padding(horizontal = 16.dp, vertical = 8.dp), Alignment.CenterStart) {
+            Box(Modifier.heightIn(min = 48.dp).background(Paper, Shape).border(if (focused) 2.dp else 1.dp, if (error != null) Alarm else if (focused) Ink else Ink3, Shape).padding(16.dp, 8.dp, end, 8.dp), Alignment.CenterStart) {
                 if (value.isEmpty()) Text(hint, Modifier.fillMaxWidth(), color = Ink3, style = style.copy(fontWeight = FontWeight.Normal), textAlign = style.textAlign)
                 Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { input() }
             }

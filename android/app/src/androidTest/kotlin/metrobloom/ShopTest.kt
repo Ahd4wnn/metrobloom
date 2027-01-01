@@ -222,7 +222,7 @@ class ShopTest {
 
     @Test fun ordering_with_cash_and_following_it_home() {
         sizeOf("lemon-tree", "Medium").let { id -> phone.runOnMainSync { Store.add(id) } }
-        shop(); tab("Cart"); see("₹948"); press("Checkout") // 899 + 49
+        shop(); tab("Cart"); see("₹948"); Thread.sleep(700); press("Checkout") // 899 + 49
         // Logging in comes first, and then the checkout is there.
         see("Sign up or log in"); type(newNumber); press("Continue"); see("Enter the code"); press("Use this code"); see("What is your name?"); type("Meenakshi"); press("Continue"); notNow("k0-updates")
         see("Where to?"); see("Enter your pincode to see the total."); hideKeyboard(); picture("k1-address"); rule.onNodeWithText("Place order").assertIsNotEnabled()
@@ -258,6 +258,18 @@ class ShopTest {
         // What Android does when someone presses the notification.
         app = ActivityScenario.launch(Intent(phone.targetContext, MainActivity::class.java).putExtra("order", n)); see("This order is cancelled"); see("Order $n")
         app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("Your account"); press("Your addresses"); see("7, Church Street, Indiranagar, 560038"); says("Remove 7, Church Street").performClick(); see("No saved addresses yet")
+    }
+
+    @Test fun the_next_person_sees_nothing_of_the_last_one() {
+        val first = customer(); ask("/api/v1/addresses", first, """{"name": "Ananya", "phone": "9800000000", "line1": "7, Church Street", "line2": "Indiranagar", "pincode": "560038"}""")
+        sizeOf("lemon-tree", "Medium").let { id -> phone.runOnMainSync { Store.add(id) } }
+        shop(); tab("Cart"); press("Checkout"); see("₹948"); Thread.sleep(700); press("Place order"); see("Your order is placed")
+        tab("Account"); rule.onNodeWithText("Log out").performScrollTo(); press("Log out"); see("Join MetroBloom")
+        phone.runOnMainSync { Store.add(1) }; tab("Cart"); see("Your cart"); press("Checkout"); see("Sign up or log in"); type(newNumber); press("Continue"); see("Enter the code"); press("Use this code"); see("What is your name?"); type("Rahul"); press("Continue"); notNow("q0-updates")
+        see("Where to?"); assertEquals(0, rule.onAllNodes(hasText("7, Church Street")).fetchSemanticsNodes().size); picture("q1-next")
+        // Leaving in the middle of the checkout clears what was typed there too.
+        fill("House and street", "99, Secret Lane"); hideKeyboard(); phone.runOnMainSync { Store.forget() }; see("Your cart"); press("Checkout"); see("Sign up or log in")
+        customer(); app.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("Where to?"); assertEquals(0, rule.onAllNodes(hasText("99, Secret Lane")).fetchSemanticsNodes().size)
     }
 
     @Test fun a_plant_that_sold_out_is_caught_before_the_order() {

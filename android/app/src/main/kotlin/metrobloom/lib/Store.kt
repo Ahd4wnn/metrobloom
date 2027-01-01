@@ -80,7 +80,7 @@ object Store {
 
     fun update(user: Me) { me = user; kept.edit { putString("me", Api.json.encodeToString(user)) } }
 
-    fun forget() { Api.token = null; me = null; kept.edit { remove("login"); remove("me") } }
+    fun forget() { Api.token = null; me = null; kept.edit { remove("login"); remove("me"); remove("attempt") } }
 
     // The login is encrypted with a key that never leaves the phone's own key store.
     private fun key(): SecretKey {

@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -189,6 +190,8 @@ class Go(private val nav: NavHostController) {
     fun shop() = tab(ShopTab)
     fun cart() = tab(CartTab)
     fun search() { typing = true; tab(SearchTab) }
+    /** Each tab keeps its pages in memory. After logging out they must not greet the next person. The shop tab never holds anything private. */
+    fun forget() { tabs.forEach { if (it.route != ShopTab) nav.clearBackStack(it.route) }; nav.popBackStack(at, false) }
     fun tab(route: Any) {
         if (at == route) { if (!nav.popBackStack(route, false)) nav.navigate(route); top++; return }
         at = route
@@ -216,7 +219,11 @@ fun MetroBloom(logo: Boolean, order: String?, opened: () -> Unit) {
     val home = here == null || here.hasRoute<ShopTab>()
     var opening by rememberSaveable { mutableStateOf(logo) }
     LaunchedEffect(entry) { Crash.place = here?.route?.substringAfterLast('.').orEmpty(); entry?.tab()?.let { go.at = it } }
-    LaunchedEffect(Store.me?.id) { if (Store.me != null) Updates.join() }
+    val context = LocalContext.current
+    var known by remember { mutableStateOf(false) }
+    LaunchedEffect(Store.me?.id) {
+        if (Store.me != null) { known = true; Updates.join() } else if (known) { known = false; go.forget(); Updates.clear(context) }
+    }
     LaunchedEffect(Unit) { delay(4500); opening = false } // it never holds the shop back for long
 
     // White clock and battery on the orange home page, black ones everywhere else.

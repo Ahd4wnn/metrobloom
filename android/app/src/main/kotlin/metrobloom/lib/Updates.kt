@@ -43,6 +43,8 @@ object Updates {
 
     fun on(context: Context) = context.notifications().run { areNotificationsEnabled() && getNotificationChannel(ORDERS)?.importance != NotificationManager.IMPORTANCE_NONE }
 
+    fun clear(context: Context) = context.notifications().cancelAll()
+
     /** True when Android still has to ask the person. Before Android 13 notifications are on from the start. */
     fun mustAsk(context: Context) = Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
