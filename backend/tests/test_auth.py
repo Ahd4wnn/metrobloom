@@ -131,14 +131,15 @@ def test_closed_account_cannot_log_in(client, sent_otps, db):
 
 
 def test_testers_see_their_code_but_staff_codes_stay_hidden(client, make_user, make_shop, monkeypatch, sent_otps):
-    assert "beta_code" not in ask(client).json()
+    asked = ask(client).json()
+    assert "beta_code" not in asked and asked["sent"] is False  # no SMS company here, so the page must not say that we sent one
     monkeypatch.setattr(auth.settings, "beta_codes", True)
     shown = ask(client, "9845012399").json()["beta_code"]
     assert shown == sent_otps[-1] and verify(client, shown, "9845012399").status_code == 200
     assert ask(client, "9845012399").json()["beta_code"] == sent_otps[-1]  # now a customer
     shop = make_shop()
     for role in ("owner", "admin", "manager", "rider"):
-        assert ask(client, make_user(role, shop if role in ("manager", "rider") else None).phone).json() == {"ok": True}
+        assert ask(client, make_user(role, shop if role in ("manager", "rider") else None).phone).json() == {"ok": True, "sent": False}
 
 
 def test_a_real_server_refuses_to_show_codes():

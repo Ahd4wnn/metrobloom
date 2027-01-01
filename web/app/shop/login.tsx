@@ -10,18 +10,18 @@ const HOME: Record<Me["role"], string> = { customer: "/", owner: "/staff", manag
 
 export default function Login() {
   const [params] = useSearchParams(), navigate = useNavigate(), { run, busy, problem, clear } = useAction();
-  const [step, setStep] = useState<"phone" | "code" | "second">(params.has("code") ? "second" : "phone"), [phone, setPhone] = useState(""), [beta, setBeta] = useState<string>();
+  const [step, setStep] = useState<"phone" | "code" | "second">(params.has("code") ? "second" : "phone"), [phone, setPhone] = useState(""), [beta, setBeta] = useState<string>(), [sent, setSent] = useState(true);
   const enter = (u: Me) => {
     const next = safeNext(params.get("next")), staffPage = /^\/(staff|deliver)/.test(next ?? "");
     navigate(next && staffPage === (u.role !== "customer") ? next : HOME[u.role], { replace: true });
   };
   const go = (value: string) => run(async () => {
-      if (step === "phone") { setBeta((await send<{ beta_code?: string }>("POST", "/auth/otp", { phone: value })).beta_code); setPhone(value); return setStep("code"); }
+      if (step === "phone") { const r = await send<{ sent: boolean; beta_code?: string }>("POST", "/auth/otp", { phone: value }); setBeta(r.beta_code); setSent(r.sent); setPhone(value); return setStep("code"); }
       if (step === "second") return enter((await send("POST", "/auth/totp", { code: value })).user);
       const r = await send<{ user: Me; mfa_required: boolean }>("POST", "/auth/verify", { phone, code: value });
       if (r.mfa_required) setStep("second"); else enter(r.user);
     });
-  const say = { phone: ["Your phone number", "We text you a code. No password to remember."], code: ["Enter the code", beta ? `Test version. Your code is ${beta}.` : `We sent 6 digits to ${phone}.`], second: ["One more code", "Open your authenticator app and enter its 6 digits."] }[step];
+  const say = { phone: ["Your phone number", "We text you a code. No password to remember."], code: ["Enter the code", beta ? `Test version. Your code is ${beta}.` : sent ? `We sent 6 digits to ${phone}.` : "SMS is not connected yet. For safety, codes for staff are only on the server. Ask your developer for it."], second: ["One more code", "Open your authenticator app and enter its 6 digits."] }[step];
   const digits = { label: "6-digit code", name: "code", inputMode: "numeric", autoComplete: "one-time-code", maxLength: 6, className: "digits", autoFocus: true, required: true } as const;
   return (
     <ShopFrame>

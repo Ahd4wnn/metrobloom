@@ -75,7 +75,7 @@ def ask_for_code(body: Phone, request: Request, db: DB):
         raise ApiError(502, "sms_failed", "We could not send the code. Please try again.") from None
     # Never for people who work here: their accounts can change orders, money and other people.
     role = db.scalar(select(User.role).where(User.phone == phone)) if settings.beta_codes else None
-    return {"ok": True} | ({"beta_code": code} if settings.beta_codes and role in (None, "customer") else {})
+    return {"ok": True, "sent": settings.sms_provider != "console"} | ({"beta_code": code} if settings.beta_codes and role in (None, "customer") else {})
 
 
 @router.post("/auth/verify")
