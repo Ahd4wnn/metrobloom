@@ -22,7 +22,7 @@ const MENU: Record<Exclude<Me["role"], "customer">, { title?: string; places: Pl
 const JOB = { owner: "Owner", manager: "Shop staff", rider: "Delivery", admin: "Developer", customer: "" };
 export const meta = () => [{ title: "MetroBloom staff" }, { name: "robots", content: "noindex" }];
 // Lets staff add the dashboard to a phone's home screen, which iPhones need for notifications.
-export const links = () => [{ rel: "manifest", href: "/staff.webmanifest" }, { rel: "apple-touch-icon", href: "/icon-192.png" }];
+export const links = () => [{ rel: "manifest", href: "/staff.webmanifest" }];
 export async function loader({ request }: Route.LoaderArgs) {
   const me = await load<Me>(request, "/me"), path = new URL(request.url).pathname.replace(/\.data$/, "");
   if (me.role === "customer") throw data("", { status: 403 });

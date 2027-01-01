@@ -14,18 +14,15 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
+        // For the server on this computer: -Psite=http://127.0.0.1:8000, then adb reverse tcp:8000 tcp:8000
+        buildConfigField("String", "SITE", "\"${providers.gradleProperty("site").getOrElse("https://metrobloom.in")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
-        debug {
-            // A phone reaches this computer after: adb reverse tcp:8000 tcp:8000
-            buildConfigField("String", "SITE", "\"${providers.gradleProperty("site").getOrElse("http://127.0.0.1:8000")}\"")
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "keep.pro")
-            buildConfigField("String", "SITE", "\"https://metrobloom.in\"")
         }
     }
     buildFeatures {

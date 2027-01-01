@@ -11,6 +11,8 @@ const loader = `(()=>{const h=document.documentElement;try{if(sessionStorage.see
 
 if (typeof window !== "undefined") watch();
 
+export const links = () => [{ rel: "icon", href: "/favicon.ico?v=2", sizes: "48x48" }, { rel: "apple-touch-icon", href: "/icon-192.png" }];
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN" suppressHydrationWarning>
