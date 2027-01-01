@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
-    beta_codes: bool = False  # login codes appear on the screen for testers, so anyone can open any customer account
+    beta_codes: bool = False  # login codes appear on the screen for testers, so anyone can open any account; only owners and admins have a second step
     firebase_key: str = "firebase-key.json"  # the private key file from the Firebase project, for notifications in the app
     push_key: str = ""  # made once with: python -m app.cli create-push-key
 

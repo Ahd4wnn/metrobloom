@@ -6,7 +6,6 @@ Ubuntu 24.04, shared with other sites. MetroBloom has its own user (`metrobloom`
 |---|---|
 | Put the newest version from GitHub live | `bash /srv/metrobloom/app/deploy/deploy.sh` |
 | See what is wrong | `journalctl -u metrobloom-api -u metrobloom-worker -u metrobloom-web -n 100` |
-| Login code of a staff member, while there is no SMS | `journalctl -u metrobloom-api -n 200 -o cat \| grep "Login code"` |
 | Make the owner's account | `cd /srv/metrobloom/app/backend && sudo -u metrobloom .venv/bin/python -m app.cli create-owner --phone 98xxxxxxxx --name Name` |
 | Prove that the newest backup works | `bash /srv/metrobloom/app/deploy/restore-check.sh` |
 
@@ -20,4 +19,4 @@ Settings and secrets: `/srv/metrobloom/app/backend/.env` and `firebase-key.json`
 
 ## Before real customers come
 
-The server now runs as a test (`ENV=staging`, `BETA_CODES=1`): login codes of customers appear on the screen, so anyone can open any customer account. To launch: empty the sample data, set `ENV=production`, take `BETA_CODES` out, add the SMS, WhatsApp and Razorpay keys, take the `noindex` line out of the Nginx file, and send the backups and photos to a second place.
+The server now runs as a test (`ENV=staging`, `BETA_CODES=1`): login codes appear on the screen, so anyone who knows a phone number can open that account. Only owners and admins have a second step, the authenticator app. The sample staff have other numbers here than in `demo.py`, because that file is public. To launch: empty the sample data, set `ENV=production`, take `BETA_CODES` out, add the SMS, WhatsApp and Razorpay keys, take the `noindex` line out of the Nginx file, and send the backups and photos to a second place.
