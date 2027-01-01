@@ -63,6 +63,16 @@ if __name__ == "__main__":
     def last_code(phone: str):
         return {"code": codes[phone]}
 
+    @app.get("/test/people")
+    def sample_people():
+        """The phone tests cannot read the file above."""
+        return tokens
+
+    @app.post("/test/stock/{size_id}/{left}")
+    def set_stock(size_id: int, left: int):
+        with SessionLocal.begin() as db:
+            db.execute(update(Stock).where(Stock.size_id == size_id).values(available=left))
+
     @app.post("/test/sheet")
     def excel_file(rows: list[list]):
         book = Workbook()

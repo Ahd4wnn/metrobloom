@@ -48,6 +48,7 @@ def test_each_step_of_an_order_reaches_the_phone(google):
     google.staff(n, "confirm")
     assert google.go() == [("phone-1", "Your order is confirmed")]
     assert google.sent[0]["android"]["notification"] == {"channel_id": "updates", "tag": n}
+    assert google.sent[0]["data"] == {"order": n}  # pressing it opens the order
     assert google.passes == 1  # one pass is good for an hour
 
 
