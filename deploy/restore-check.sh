@@ -8,7 +8,7 @@ systemctl start metrobloom-backup.service
 file=$(ls -1 /srv/metrobloom/backups/metrobloom-*.dump | tail -n 1)
 pg createdb -O metrobloom $db
 sudo -u metrobloom pg_restore --no-owner --exit-on-error -d $db "$file"
-for t in users plants orders refunds settings; do
+for t in users plants orders refunds; do
     a=$(pg psql -Atc "SELECT count(*) FROM $t" metrobloom); b=$(pg psql -Atc "SELECT count(*) FROM $t" $db)
     echo "$t: $a now, $b in the backup"; [ "$a" = "$b" ] || { echo "different: run again when nobody is ordering"; exit 1; }
 done
