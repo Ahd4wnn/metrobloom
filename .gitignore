@@ -21,3 +21,5 @@ google-services.json
 firebase-key.json
 # Review screenshots: 587 MB, made again by the design tests
 docs/design/shots/
+android/keystore.properties
+release/

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android)
     alias(libs.plugins.compose)
@@ -18,8 +20,17 @@ android {
         buildConfigField("String", "SITE", "\"${providers.gradleProperty("site").getOrElse("https://metrobloom.in")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    // The key that proves the app is ours. It is not in git: without it, the release is built unsigned.
+    val secret = rootProject.file("keystore.properties")
+    if (secret.exists()) signingConfigs.create("release") {
+        storeFile = rootProject.file("metrobloom-upload.jks")
+        storePassword = Properties().apply { secret.reader().use(::load) }.getProperty("storePassword")
+        keyAlias = "metrobloom"
+        keyPassword = storePassword
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "keep.pro")
